@@ -837,7 +837,7 @@ const ACT={
   startGuess:()=>startGuess(),judge:()=>judge(),
   nextStage:()=>setS(s=>{s.stage++;s.phase='ready'}),
   endTurn:()=>endTurn(),nextTurn:()=>nextTurn(),round2:()=>round2(),
-  menu:a=>{const m=a.dataset.m;ui.menu=ui.menu===m?'':m;render()},
+  menu:a=>{const m=a.dataset.m;ui.menu=ui.menu===m?'':m;ui.key='';render()},
   secret:()=>{ui.secret=!ui.secret;if(ui.secret)toast('프로젝터에 비치지 않게 주의하세요!');render()},
   sound:()=>{ui.sound=!ui.sound;render()},
   newYes:()=>resetGame(),
