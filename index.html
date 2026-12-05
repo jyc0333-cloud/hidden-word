@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>히든 워드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Silkscreen&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<style>
+/* VOICE: 말랑하고 귀여운 교실 게임쇼 — 긴장감은 숫자와 타이머가, 분위기는 파스텔이 맡는다
+   IDEA: 픽셀 게임기 화면 속 딜러 토끼봇이 진행하는 단어 추리 쇼
+   PICTURE: 픽셀 토끼봇 마스코트 + 힌트 10칸 유사도 트랙(하늘색→핑크로 달아오름), 95% 눈금
+   COLOUR and TYPE: 크림 핑크 바탕, 진한 보라 테두리, 핫핑크·민트·하늘·라벤더 / Jua 제목, Gowun Dodum 본문, Silkscreen 픽셀 숫자
+   LAYOUT: 위 상태줄(라운드·차수·타이머), 가운데 트랙, 아래 팀 점수판 */
+:root{color-scheme:light;--bg:#fff6fa;--p1:#ffffff;--p2:#fff0f6;--line:#3b2f4a;--soft:#eadff2;--ink:#3b2f4a;--mute:#8a7d99;--red:#ff5c93;--red2:#ffd3e3;--cold:#5fa8db;--ok:#24b27b;--mint:#c8f3df;--lav:#e7ddff;--sky:#d6efff;--yel:#fff1a6}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background-color:var(--bg);background-image:radial-gradient(#f3d9e6 1.6px,transparent 1.7px);background-size:22px 22px;color:var(--ink);font:17px/1.6 "Gowun Dodum","Jua",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:clamp(14px,2.6vw,32px)}
+.nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.brand{display:inline-flex;align-items:center;gap:8px;font:22px "Jua",sans-serif;text-decoration:none;padding:6px 14px 6px 8px;background:#fff;border:3px solid var(--line);border-radius:14px;box-shadow:3px 3px 0 var(--line)}
+.brand i{font-style:normal;color:var(--red)}
+.brand svg{width:28px;height:auto}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.links a{padding:7px 14px;border-radius:999px;text-decoration:none;color:var(--mute);font:17px "Jua",sans-serif;border:2px solid transparent}
+.links a.on{background:var(--yel);color:var(--ink);border-color:var(--line)}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance;font-family:"Jua",sans-serif;font-weight:400}
+h2{font-size:clamp(24px,2.8vw,32px)}
+h3{font-size:21px}
+p{margin:0}
+b{font-weight:700}
+.mute{color:var(--mute)}
+.kick{display:inline-block;color:#fff;background:var(--red);font:15px "Jua",sans-serif;padding:2px 12px;border-radius:999px;margin-bottom:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 18px;border-radius:14px;border:3px solid var(--line);background:#fff;color:var(--ink);font:18px "Jua",sans-serif;cursor:pointer;text-decoration:none;box-shadow:3px 3px 0 var(--line);transition:transform .08s,box-shadow .08s}
+.btn:hover{background:var(--p2)}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--line)}
+.btn.pri{background:var(--red);color:#fff}
+.btn.pri:hover{background:#ff7aa8}
+.btn.xl{min-height:62px;font-size:23px;padding:12px 30px;box-shadow:5px 5px 0 var(--line)}
+.btn.sm{min-height:38px;padding:5px 12px;font-size:15px;border-width:2px;box-shadow:2px 2px 0 var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+input,select,textarea{font:17px "Gowun Dodum",sans-serif;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:12px;padding:9px 12px;min-height:44px;width:100%}
+textarea{min-height:150px;line-height:1.6}
+label{display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.card{background:#fff;border:3px solid var(--line);border-radius:20px;padding:clamp(16px,2vw,24px);box-shadow:5px 5px 0 var(--soft)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.hero{padding:clamp(18px,4vw,48px) 0 clamp(18px,3vw,32px);text-align:center;display:grid;justify-items:center;gap:6px}
+.hero .bot{width:clamp(96px,12vw,140px);animation:bob 2.4s ease-in-out infinite}
+.title{font:clamp(60px,11vw,140px)/1 "Jua",sans-serif;color:var(--ink);text-shadow:4px 4px 0 var(--red2),8px 8px 0 var(--soft)}
+.title b{color:var(--red);font-weight:400}
+.sub{font:clamp(14px,1.6vw,18px) "Silkscreen",monospace;color:var(--mute);margin-top:6px}
+.lead{max-width:640px;margin:14px auto 0;font-size:18px}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:8px 0 20px}
+.mode{display:block;padding:20px;border-radius:20px;background:#fff;border:3px solid var(--line);text-decoration:none;box-shadow:5px 5px 0 var(--line);transition:transform .15s}
+.mode:nth-child(1){background:var(--red2)}.mode:nth-child(2){background:var(--mint)}.mode:nth-child(3){background:var(--sky)}.mode:nth-child(4){background:var(--lav)}
+.mode:hover{transform:translate(-2px,-2px) rotate(-1deg)}
+.mode b{display:block;font:24px "Jua",sans-serif;margin-bottom:6px}
+.mode span{font-size:15px}
+.how ol{margin:10px 0 0;padding-left:20px;display:grid;gap:6px}
+.sec{display:grid;gap:12px;align-content:start}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.fields label span{display:block;font-size:15px;color:var(--mute);margin-bottom:4px}
+.chk{display:flex!important;align-items:center;gap:8px;min-height:44px}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--red)}
+.tnames{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tname{display:flex;align-items:center;gap:8px}
+.tname span{font:16px "Silkscreen",monospace;color:var(--red);width:18px}
+.order{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.order li{display:grid;grid-template-columns:34px minmax(0,1fr) 150px;align-items:center;gap:10px;padding:8px 10px;border:2px solid var(--line);border-radius:14px;background:var(--p2)}
+.order i{font:20px "Silkscreen",monospace;color:var(--red);font-style:normal;text-align:center}
+.order .dup{background:var(--yel)}
+.drawbox{font:clamp(20px,2.4vw,28px) "Jua";min-height:40px}
+details{border:2px dashed var(--line);border-radius:14px;padding:12px 14px;background:var(--p2)}
+summary{cursor:pointer;font:18px "Jua";min-height:28px}
+.envs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.envs div{padding:10px;border:2px dashed #c7b6d6;border-radius:12px;font-size:15px;background:#fff}
+.envs b{color:var(--red);margin-right:6px}
+.warn{color:#c9701c;font-weight:700}
+.hbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.hinfo{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font:clamp(20px,2.2vw,26px) "Jua",sans-serif}
+.pill{padding:3px 14px;border-radius:999px;background:var(--red);color:#fff;font-size:.8em;border:2px solid var(--line)}
+.pill.alt{background:var(--sky);color:var(--ink)}
+.timer{font:clamp(40px,5.6vw,70px)/1 "Silkscreen",monospace;padding:8px 18px;background:#fff;border:3px solid var(--line);border-radius:16px;box-shadow:4px 4px 0 var(--line)}
+.timer.low{color:#fff;background:var(--red);animation:blink 1s steps(2) infinite}
+.timer.over{color:var(--mute);font-size:clamp(26px,3vw,36px);font-family:"Jua"}
+.stagecard{text-align:center;padding:clamp(24px,4.5vw,56px) 20px;border:3px solid var(--line);border-radius:26px;background:linear-gradient(180deg,#fff,#fff4f9);box-shadow:6px 6px 0 var(--line);display:grid;gap:14px;justify-items:center}
+.stagecard .bot{width:96px;animation:bob 2.4s ease-in-out infinite}
+.big{font:clamp(44px,7vw,92px)/1.05 "Jua",sans-serif}
+.stagelbl{font:clamp(19px,2.2vw,25px) "Jua",sans-serif}
+.bstat{font-size:18px;color:var(--mute);min-height:26px}
+.bstat.ok{color:var(--ok);font-weight:700}
+.hintgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.slot{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 18px 18px;min-height:88px;background:#fff;border:3px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:4px 4px 0 var(--soft)}
+.slot::after{content:"95";position:absolute;left:95%;bottom:8px;transform:translateX(-50%);font:9px "Silkscreen";color:var(--red)}
+.slot::before{content:"";position:absolute;left:95%;bottom:0;width:3px;height:8px;background:var(--red)}
+.slot .no{font:16px "Silkscreen",monospace;color:var(--mute);background:var(--p2);border-radius:10px;padding:6px 0;text-align:center}
+.slot .mask{font:22px "Jua";color:#d5c8df;letter-spacing:.25em;overflow:hidden;white-space:nowrap}
+.slot .pct{font:clamp(32px,4vw,50px)/1 "Silkscreen",monospace}
+.slot .bar{position:absolute;left:0;bottom:0;height:8px;width:0;background:currentColor;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.slot.empty{background:repeating-linear-gradient(45deg,#fff,#fff 10px,#fdf5fa 10px,#fdf5fa 20px)}
+.slot.empty .pct{color:#e4d8ea}
+.slot.on .mask{color:#b7a7c6}
+.slot.hot{background:var(--red2);box-shadow:4px 4px 0 var(--red);animation:wiggle .5s 2}
+.slot.hot .mask{color:var(--red);letter-spacing:.05em;font-size:20px}
+.slot.new{animation:pop .6s ease-out}
+.side{display:grid;gap:12px}
+.stat{padding:14px 16px;border:3px solid var(--line);border-radius:16px;background:var(--sky)}
+.stat+.stat{background:var(--mint)}
+.stat b{display:block;font:32px/1.15 "Silkscreen",monospace}
+.stat small{font:16px "Jua"}
+.clues{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.clue{padding:5px 14px;border-radius:999px;background:var(--yel);border:2px solid var(--line);font:20px "Jua"}
+.clue small{color:var(--mute);margin-right:4px;font-size:14px}
+.prev{font-size:15px;color:var(--mute)}
+.prev b{font:14px "Silkscreen";margin-right:6px;color:var(--ink)}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:20px}
+.team{display:grid;gap:2px;padding:10px 14px;border:3px solid var(--line);border-radius:16px;background:#fff;box-shadow:3px 3px 0 var(--soft)}
+.team.setter{background:var(--red2);box-shadow:3px 3px 0 var(--red)}
+.team .nm{font:17px "Jua";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .sc{font:32px/1.1 "Silkscreen",monospace}
+.team .pcs{font-size:14px;color:var(--mute)}
+.reveal{text-align:center;padding:clamp(26px,5vw,56px) 20px;border:4px solid var(--line);border-radius:28px;background:radial-gradient(circle at 50% 40%,#fff 0,#fff 40%,var(--red2) 100%);box-shadow:7px 7px 0 var(--line);display:grid;gap:10px;justify-items:center;animation:flip .8s cubic-bezier(.2,.8,.2,1)}
+.reveal .lbl{font:19px "Jua";background:#fff;border:2px solid var(--line);border-radius:999px;padding:3px 16px}
+.reveal .w{font:clamp(64px,11vw,140px)/1.05 "Jua",sans-serif;word-break:keep-all;color:var(--ink);text-shadow:5px 5px 0 var(--sky)}
+.reveal .s{font:clamp(34px,5vw,56px)/1 "Silkscreen",monospace;color:var(--red)}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.gcard{display:grid;gap:8px;padding:14px;border:3px solid var(--line);border-radius:18px;background:#fff;box-shadow:4px 4px 0 var(--soft)}
+.gcard b{font:21px "Jua"}
+.gcard .pc{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute);min-height:32px}
+.gcard .pc input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
+.res{cursor:pointer;text-align:left;font:inherit;color:inherit}
+.res.yes{background:var(--mint);box-shadow:4px 4px 0 var(--ok)}
+.res .ans{font:28px "Jua";word-break:keep-all}
+.res .ans.hit{color:var(--ok)}
+.res .badge{font:17px "Jua"}
+.res.yes .badge{color:var(--ok)}
+.banner{font:clamp(28px,3.8vw,46px)/1.2 "Jua",sans-serif;text-align:center;margin:8px 0 18px}
+.banner.good{color:var(--ok)}
+.banner.bad{color:var(--red)}
+.tbl{width:100%;border-collapse:collapse;font-size:17px}
+.tbl th,.tbl td{padding:8px 10px;border-bottom:2px dashed var(--soft);text-align:left}
+.tbl td.n{text-align:right;font:16px "Silkscreen"}
+.tbl th{color:var(--mute);font-weight:400;font-size:15px}
+.rank{display:grid;gap:10px}
+.rk{display:grid;grid-template-columns:56px minmax(0,1fr) 90px 110px;align-items:center;gap:12px;padding:12px 18px;border:3px solid var(--line);border-radius:18px;background:#fff;box-shadow:4px 4px 0 var(--soft)}
+.rk:first-child{background:var(--yel)}
+.rk .r{font:28px "Silkscreen";color:var(--mute)}
+.rk .nm{font:26px "Jua"}
+.rk .s{font:30px "Silkscreen";text-align:right}
+.rk .h{font:17px "Jua";text-align:center;padding:5px 10px;border-radius:999px;border:2px solid var(--line)}
+.h-live{background:var(--mint)}.h-jail{background:var(--lav)}.h-out{background:var(--red);color:#fff}
+.menu{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding-top:14px;border-top:3px dashed var(--soft)}
+.panel{margin-top:12px}
+.adj{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.adj div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border:2px solid var(--line);border-radius:14px;background:#fff}
+.adj span{flex:1;font-family:"Jua"}
+.ov{position:fixed;inset:0;z-index:40;background-color:var(--bg);background-image:radial-gradient(#f3d9e6 1.6px,transparent 1.7px);background-size:22px 22px;overflow:auto}
+.booth{max-width:760px;margin:0 auto;display:grid;gap:16px}
+.bhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.secret{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-radius:22px;border:3px solid var(--line);background:var(--lav);box-shadow:5px 5px 0 var(--line)}
+.secret .w{font:clamp(36px,6vw,54px)/1.1 "Jua",sans-serif}
+.words{display:flex;flex-wrap:wrap;gap:12px}
+.wbtn{min-height:64px;padding:8px 22px;border-radius:16px;border:3px solid var(--line);background:#fff;color:var(--ink);font:28px "Jua",sans-serif;cursor:pointer;box-shadow:3px 3px 0 var(--line)}
+.wbtn.on{background:var(--red);color:#fff;transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--line)}
+.wbtn:disabled{opacity:.35;text-decoration:line-through;cursor:not-allowed;box-shadow:none}
+.hform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.hform input{font:24px "Jua";min-height:62px;border-width:3px;border-radius:16px}
+.hlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hlist li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:#fff}
+.hlist li.x{opacity:.5}
+.hlist li.x .hw{text-decoration:line-through}
+.hlist .hw{font:22px "Jua"}
+.hlist .why{display:block;font:14px "Gowun Dodum";color:var(--mute)}
+.hlist .hs{font:24px "Silkscreen"}
+.hlist .st{font:13px "Silkscreen";color:var(--mute)}
+.msg{min-height:24px;color:#c9701c;font-weight:700}
+.labres{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;padding:20px;border:3px solid var(--line);border-radius:20px;background:#fff;min-height:120px;box-shadow:5px 5px 0 var(--soft)}
+.labres .s{font:clamp(52px,8vw,90px)/1 "Silkscreen",monospace}
+.meter{height:14px;border-radius:999px;background:var(--p2);border:2px solid var(--line);position:relative;overflow:hidden;margin-top:10px}
+.meter i{position:absolute;inset:0 auto 0 0;background:currentColor;transition:width .8s}
+.scale{display:grid;gap:6px;margin-top:10px}
+.scale div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px}
+.scale b{font:15px "Silkscreen"}
+.rules ol{padding-left:22px;display:grid;gap:8px;margin:12px 0 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;padding:12px 18px;border-radius:16px;background:var(--yel);border:3px solid var(--line);box-shadow:4px 4px 0 var(--line);font:18px "Jua";max-width:min(92vw,560px);text-align:center}
+.spin{width:110px}
+.spin svg{width:100%;animation:bob .8s ease-in-out infinite}
+.foot{margin-top:28px;color:var(--mute);font-size:13px;text-align:center}
+.bot{display:block;image-rendering:pixelated;shape-rendering:crispEdges}
+@keyframes blink{50%{opacity:.55}}
+@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.04)}100%{transform:none}}
+@keyframes flip{0%{transform:scale(.6) rotate(-4deg);opacity:0}70%{transform:scale(1.03)}100%{transform:none;opacity:1}}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@keyframes wiggle{25%{transform:rotate(-1.5deg)}75%{transform:rotate(1.5deg)}}
+@media(max-width:900px){.hintgrid{grid-template-columns:minmax(0,1fr)}.modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.track,.grid2{grid-template-columns:minmax(0,1fr)}.modes{grid-template-columns:minmax(0,1fr)}.order li{grid-template-columns:28px minmax(0,1fr)}.order li select{grid-column:1/-1}.rk{grid-template-columns:40px minmax(0,1fr) 70px}.rk .h{grid-column:2/-1;justify-self:start}.hform{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.pinbox{display:grid;justify-items:center;gap:6px;padding:18px;border:3px solid var(--line);border-radius:22px;background:var(--yel);box-shadow:5px 5px 0 var(--line)}
+.pinbox .pin{font:clamp(56px,9vw,110px)/1 "Silkscreen",monospace;letter-spacing:.08em}
+.join{max-width:480px;margin:0 auto;display:grid;gap:14px}
+.join .pinin{font:44px "Silkscreen",monospace;text-align:center;letter-spacing:.2em;min-height:80px;border-width:3px;border-radius:18px}
+.tpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.tpick button{min-height:70px;border-radius:16px;border:3px solid var(--line);background:#fff;font:22px "Jua";cursor:pointer;box-shadow:3px 3px 0 var(--line);color:var(--ink)}
+.tpick button.on{background:var(--red);color:#fff}
+.tpick small{display:block;font:13px "Gowun Dodum";color:inherit;opacity:.8}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.roster div{padding:8px 12px;border:2px solid var(--line);border-radius:14px;background:#fff;font-size:14px}
+.roster b{display:block;font:18px "Jua"}
+.secretp{border:3px dashed var(--red);border-radius:20px;background:#fff;padding:16px;display:grid;gap:12px;margin-top:16px}
+.secretp h3{color:var(--red)}
+.ms{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.ms .btn{min-height:34px;padding:2px 10px}
+.substat{font:17px "Jua";color:var(--mute)}
+.substat.ok{color:var(--ok)}
+.mebar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;padding:8px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;font:17px "Jua"}
+.netbad{background:var(--yel);border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:12px;font-weight:700}
+code{background:var(--p2);padding:1px 6px;border-radius:6px;font-size:.92em}
+.steps{padding-left:22px;display:grid;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p>불러오는 중…</p></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+{
+const MK='/*'+'CFG*/';
+const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const CONFIG=/*CFG*/{"firebase": {"apiKey": "AIzaSyBHmm8ngNnKqcyA-gvbMG_oezPfEyakO4k", "authDomain": "hidden-word-76a41.firebaseapp.com", "databaseURL": "https://hidden-word-76a41-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "hidden-word-76a41", "storageBucket": "hidden-word-76a41.firebasestorage.app", "messagingSenderId": "739438532971", "appId": "1:739438532971:web:827e401d666b4db1e4542e"}, "adminHash": "", "adminEmail": "jyc0333@gmail.com"}/*CFG*/;
+const DICT_RAW={
+'우비':'비옷97 우의97 레인코트96 우산88 장화84 비80 장마78 우천76 소나기74 방수72 판초82 외투68 옷62 빗물60 장마철70 물웅덩이48 구름40 날씨45 여름42 캠핑38 투명34 비닐58 모자44 후드60 점퍼64 바람막이78',
+'화가':'미술가96 화백97 그림쟁이95 예술가88 그림88 붓84 물감82 캔버스84 미술80 작가70 이젤78 팔레트80 전시회72 화실82 명화70 피카소78 고흐78 초상화74 풍경화74 미술관70 조각가72 디자이너55 만화가70 스케치74 색칠64 수채화76 유화78 작품68 예술70 크레파스50',
+'공항':'비행장96 비행기88 활주로86 항공84 여객기78 탑승78 출국82 입국80 여권76 수하물74 면세점76 관제탑78 여행70 항공사78 승무원70 조종사68 터미널80 게이트72 인천72 해외66 이륙78 착륙78 비행70 짐55 여행가방58 기차역65 항구70 정류장52 탑승권76 보안검색72',
+'수영':'헤엄97 수영장88 물놀이78 자유형86 배영84 평영84 접영84 다이빙74 잠수70 물안경74 수영복80 튜브60 바다60 물64 수영선수78 운동62 서핑55 수구68 킥판70 해수욕70 수경78 부력50 구명조끼55 여름55 물개40 강습48',
+'대기':'공기95 대기권90 기다림90 대기실82 대기열84 기체70 산소72 오존68 대기오염76 미세먼지66 기압80 날씨62 구름56 바람60 질소64 기후62 지구52 대류권84 성층권80 기상70 공해64 숨50 환기55 하늘66 순서58 차례56 줄60 준비60 출동45 시간40',
+'우유':'밀크97 유제품90 젖88 초코우유88 딸기우유86 분유82 젖소82 두유80 낙농78 요구르트76 우유팩76 치즈74 버터72 생크림72 목장70 칼슘70 음료70 소68 라테66 시리얼62 영양62 아이스크림58 급식55 단백질55 흰색52 커피50 아기50 컵50 빵48 냉장고48',
+'요리사':'셰프97 조리사96 주방장95 쿡90 요리88 조리80 주방80 레시피78 요리모자76 음식75 제빵사74 식당72 레스토랑72 파티시에72 앞치마70 요리대회70 맛68 냄비66 식재료66 프라이팬64 메뉴62 영양사62 미식가60 웨이터58 칼질58 칼54 불54 손님50',
+'서점':'책방97 서적상92 헌책방90 인터넷서점88 책88 서적86 도서86 서점주인85 도서관78 교보문고78 서가74 베스트셀러74 신간74 출판사72 독서72 소설70 책장70 잡지66 만화책66 참고서66 문구점64 가게62 시집62 상점60 책갈피60 작가58 진열58 표지55 손님45 계산대45',
+'대화':'담화95 회화94 대담92 이야기90 의사소통90 커뮤니케이션90 토크88 잡담88 수다85 말84 소통84 면담82 채팅80 대화방80 논의80 토론76 인터뷰74 경청72 언어70 상담70 전화68 협상68 대답66 문자메시지66 귓속말66 질문62 인사60 목소리58 설득58 친구55',
+'전복':'오분자기94 뒤집힘95 엎어짐92 전도88 패류88 전복죽82 해산물80 굴80 조개78 소라74 해녀74 홍합74 침몰74 혁명72 타도72 붕괴70 반란70 껍데기66 보양식66 쿠데타66 바다64 배64 회60 진주60 역전60 양식장62 제주도62 사고62 미역56 버터구이55',
+'지우개':'지우기88 연필86 칠판지우개86 수정테이프84 학용품84 수정액84 화이트82 문구80 지우개가루80 삭제78 지움판76 필통74 고무72 샤프70 연필깎이70 낙서66 노트64 공책64 실수62 문구점60 클리너60 볼펜58 자58 시험58 책상55 연습장55 리셋55 숙제54 스케치52 그림50',
+'소방관':'소방수97 소방대원97 의용소방대90 소방관아저씨92 화재90 소방차90 소방서90 불88 방화복82 구조82 소화기82 구조대원80 진압80 출동78 호스74 산불74 구급대원72 연기72 화염72 사이렌70 대피70 재난70 경찰관66 헬멧66 안전66 사다리62 불꽃62 영웅60 물60',
+'놀이공원':'놀이동산97 테마파크95 유원지94 놀이기구90 롤러코스터86 회전목마84 디즈니랜드84 에버랜드82 롯데월드82 관람차82 바이킹80 자유이용권78 범퍼카76 워터파크74 귀신의집72 퍼레이드70 입장권70 솜사탕66 동물원66 놀이터66 매표소62 소풍60 마스코트60 수학여행60 축제58 가족58 데이트58 줄서기55 풍선55',
+'등산':'산행97 등반92 하이킹90 등산객90 트레킹88 산88 등산로86 등산화84 하산84 정상82 등산복80 암벽등반80 산악회80 배낭72 한라산66 설악산66 북한산66 산책66 계곡64 지팡이60 단풍60 캠핑60 스틱62 정복62 약수터58 체력58 야호56 케이블카55 텐트55 땀52',
+'배':'선박95 함선94 보트92 여객선90 유람선88 어선88 요트86 복부85 항해84 배나무82 뗏목80 갑판80 닻80 돛80 배편80 뱃살80 항구78 선장78 선원78 돌배76 노74 배꼽74 바다72 위장72 곱절72 두배70 사과66 과일62 갈비50 출산48',
+'거울':'미러97 경대95 전신거울92 손거울90 반사경90 거울상86 반사84 화장대80 유리74 비침72 모습70 반영70 대칭70 화장68 얼굴66 굴절64 외모64 셀카62 백설공주62 빛58 세면대58 욕실58 자화상58 렌즈56 사진55 은판55 창문52 빗50 모니터40 투명40',
+'의사':'닥터97 의사선생님97 의료인92 전문의92 한의사90 치과의사88 병원88 의원86 외과86 진료86 진찰86 레지던트86 내과84 청진기84 간호사82 환자82 치료82 수술80 처방전80 흰가운80 의대80 수의사80 인턴78 왕진76 응급실74 약사72 주사72 약70 건강64 감기52',
+'박물관':'전시관90 국립중앙박물관90 기념관86 유물86 문화재84 전시실84 갤러리84 미술관86 전시회82 소장품82 과학관82 큐레이터80 도슨트76 국보76 역사74 고고학74 보물74 해설사74 유적72 관람객72 화석70 현장학습66 체험학습62 도서관62 미라62 공룡60 기념품58 박제58 입장료58 왕관55',
+'산책':'산보97 거닐기92 걷기90 산책로90 둘레길84 나들이80 걸음80 발걸음78 공원78 숲길76 조깅74 반려견70 소풍70 강아지66 운동66 개66 목줄66 등산66 강변66 길62 휴식62 여유60 데이트60 사색60 운동화58 벤치56 바람55 호수55 하천55 저녁54',
+'눈':'함박눈92 눈송이90 폭설90 첫눈90 눈동자90 진눈깨비88 눈알88 동공88 눈사람86 눈싸움84 눈꽃84 설경84 시력84 눈빛84 안과82 겨울80 눈썹78 속눈썹78 시선78 눈물76 제설74 우박72 썰매70 안경70 눈곱70 얼음66 스키66 렌즈60 크리스마스58 하얀색55',
+'시계':'손목시계94 벽시계94 탁상시계94 알람시계94 회중시계94 디지털시계92 자명종92 시곗바늘90 시계탑90 시간88 모래시계88 해시계88 스마트워치88 초침86 분침86 시침86 크로노그래프86 스톱워치84 타이머82 알람80 시각78 정각70 달력62 째깍째깍62 톱니바퀴60 째깍60 시차58 약속52 배터리50 일정50',
+'경찰관':'경찰97 순경96 경관95 교통경찰94 형사88 경찰서88 수사관88 파출소86 경찰차86 보안관86 순찰84 체포82 치안82 범인80 수갑80 경찰복80 경찰학교80 수사78 도둑78 검문76 범죄74 탐정72 신고70 범죄자70 법68 소방관68 사이렌66 질서66 정의60 민원58',
+'시장':'재래시장96 전통시장96 장터94 마켓90 수산시장90 시장통86 상인84 장보기84 마트80 시장님80 흥정78 시청78 노점76 상점74 구청장74 도지사74 가게72 시장실72 군수72 백화점70 행정70 물건66 농산물66 지자체66 공무원64 손님62 할인60 선거58 순대52 떡볶이50',
+'달리기':'달음박질97 뜀박질95 뛰기94 전력질주92 스프린트90 조깅88 질주88 경주86 육상86 마라톤86 계주86 릴레이86 단거리84 장거리80 백미터80 트랙78 출발선76 결승선76 운동회74 운동72 경보72 속도70 운동화66 체력66 선수66 올림픽64 기록62 술래잡기60 숨차기58 땀55',
+'다리':'교량97 대교92 현수교90 철교88 구름다리88 육교86 발86 무릎84 허벅지84 종아리84 오작교82 징검다리80 발목80 하체80 각선미80 강72 고가도로72 의자다리72 책상다리72 연결70 건너기70 팔70 아치68 한강66 난간66 통로66 걸음66 터널60 하천60 다리미45',
+'안경':'돋보기안경92 안경알90 안경테90 선글라스88 썬글라스88 안경점88 뿔테88 콘택트렌즈86 고글86 돋보기84 렌즈84 안경집84 철테84 눈82 시력80 안경닦이80 근시76 원시74 코받침74 난시72 안과70 도수70 노안70 김서림66 독서60 얼굴58 착용55 블루라이트55 반사54 패션50',
+'가수':'싱어96 뮤지션90 보컬90 노래88 무명가수88 성악가86 가요86 아이돌84 래퍼84 가창82 음악80 무대80 콘서트80 음반80 공연80 마이크78 앨범78 밴드78 연예인78 히트곡76 팬74 오디션74 음원74 트로트74 데뷔74 작곡가72 케이팝72 녹음70 노래방60 방송58',
+'병원':'종합병원95 의료원94 클리닉92 의원90 병동90 응급실88 병실88 입원86 의사86 한의원86 퇴원84 환자84 보건소84 치과84 간호사82 진료82 수술실82 구급차82 진찰78 약국72 링거72 건강검진72 요양원72 처방70 검사70 엑스레이70 주사66 휠체어66 대기실62 접수60',
+'낚시':'고기잡이94 낚싯대92 낚시꾼92 낚싯줄90 낚시터90 얼음낚시90 미끼84 월척84 루어84 물고기82 어부80 찌80 릴80 붕어76 조업76 갯바위76 그물74 통발74 바늘72 손맛70 어선70 바다66 저수지66 강64 배64 회62 횟감60 기다림56 인내55 캠핑54',
+'차':'자동차96 차량96 승용차95 녹차88 홍차88 보리차86 유자차86 티백86 운전84 찻잔84 다도84 찻집84 트럭82 택시80 버스78 운전면허78 다과78 바퀴76 주차장76 핸들76 카센터80 엔진74 주유소74 도로74 오토바이72 기차70 커피68 음료66 경적64 신호등60',
+'이불':'솜이불96 홑이불96 차렵이불96 이부자리94 침구92 담요90 요88 베개84 침대84 이불장82 솜80 보료80 덮개78 이불빨래76 매트리스74 침실74 잠70 포근함70 이불킥70 잠옷70 극세사66 거위털64 겨울62 따뜻함62 목화62 낮잠60 깃털60 꿈58 방58 패딩56',
+'기자':'저널리스트97 언론인95 리포터95 취재92 특파원92 사진기자90 기사88 신문88 뉴스88 언론88 신문사88 보도86 기자회견86 통신원86 특종84 논설위원84 인터뷰82 편집장82 칼럼니스트82 방송국80 앵커80 속보76 아나운서74 마이크70 기레기70 잡지66 카메라62 수첩62 정보58 펜58',
+'학교':'초등학교94 중학교94 고등학교94 대학교88 교실86 학생86 선생님84 교육84 등교84 교사82 수업82 하교82 교장82 운동장80 학급80 교복78 입학78 담임78 학습76 공부76 졸업76 시험74 칠판74 급식72 숙제72 방학72 체육관70 학원80 책상62 친구62',
+'줄넘기':'긴줄넘기94 이단뛰기92 단체줄넘기92 줄넘기줄90 엇걸어뛰기90 쌩쌩이88 줄넘기대회88 점프86 뜀뛰기84 줄돌리기82 줄80 뛰기80 체육72 운동72 고무줄놀이72 줄넘기노래70 체력70 체조66 운동장66 놀이66 손잡이62 다이어트60 꼬마야60 박자56 땀54',
+'밤':'밤중94 한밤94 심야94 알밤94 야간92 밤톨92 군밤90 밤송이90 자정88 밤나무88 저녁86 밤하늘86 새벽82 어둠82 달80 야경80 깜깜함80 견과류78 별76 도토리74 야근74 야식72 잠70 올빼미66 불면66 가을66 땅콩64 꿈62 그믐60 율무50',
+'모자':'야구모자92 밀짚모자92 중절모92 베레모92 캡90 털모자90 방한모90 챙모자90 비니88 썬캡88 학사모86 모자챙84 갓80 마법사모자80 두건74 헬멧74 모자걸이74 고깔72 머리72 카우보이70 왕관68 머리띠64 목도리62 패션60 후드60 장갑60 가발58 스카프58 마술사58 햇빛56',
+'농부':'농민96 농사꾼95 농업인95 농사88 농촌86 농장84 밭84 논84 추수84 수확82 경운기82 귀농82 트랙터80 농작물80 호미80 괭이78 벼76 허수아비74 곡식74 낫74 쌀72 과수원72 씨앗72 비료70 시골70 어부70 목장66 일꾼66 소60 땀55',
+'바다':'해양95 대양94 바닷가92 바닷물90 태평양88 바닷속88 파도86 해변86 심해86 해수욕장84 수평선82 모래사장80 동해80 서해80 남해80 짠물80 바다낚시76 갯벌74 등대74 섬72 고래72 항구72 갈매기72 배70 해녀70 해초70 물고기66 조개66 수영60 소금60',
+'노래':'가요90 애창곡90 음악88 곡88 동요88 노랫말86 가사86 가수86 멜로디86 흥얼거림86 노래가사86 자장가86 합창84 노래자랑84 발라드84 노래방82 찬송가80 음정78 화음76 악보76 작곡76 콘서트74 랩74 국가74 리듬72 목소리72 앨범72 박자70 휘파람66 마이크66',
+'말':'말씀96 조랑말92 경주마92 망아지90 종마90 경마88 발언88 승마86 언어86 마구간84 얼룩말84 대화84 안장82 말굽82 갈기82 마차82 이야기82 기수80 기마병80 단어78 대사76 속담74 수다72 문장72 목장70 목소리70 소70 카우보이66 질주64 당근62',
+'키보드':'자판97 기계식키보드92 무선키보드92 타이핑90 타자86 키캡86 타자연습88 스페이스바86 입력84 엔터키84 컴퓨터82 독수리타법82 한영키82 숫자패드82 마우스80 단축키80 펑션키80 건반78 노트북72 모니터72 오타72 버튼70 손가락62 컴퓨터실62 피아노60 코딩60 블루투스58 자판기55 프린터55',
+'프로그래머':'개발자97 소프트웨어개발자97 코더95 앱개발자94 웹개발자94 게임개발자94 프로그래밍90 엔지니어86 코딩86 코드84 컴퓨터82 데이터과학자80 디버깅78 파이썬76 자바74 해커74 알고리즘74 버그72 깃허브72 키보드68 노트북66 인공지능66 연구원66 기획자64 야근62 스타트업62 디자이너62 회사원60',
+'데이터센터':'서버실95 서버팜95 전산센터94 전산실92 클라우드서버90 서버88 데이터86 클라우드84 데이터베이스82 저장소78 네트워크78 인터넷76 백업76 랙76 냉각74 슈퍼컴퓨터74 하드디스크72 컴퓨터72 정보72 통신망72 보안70 케이블68 전력66 용량66 구글66 회선64 네이버62 인공지능62 에어컨60 발전기58',
+'코딩':'프로그래밍97 코드92 블록코딩92 소스코드92 개발86 엔트리86 스크래치84 프로그래머84 파이썬82 개발자82 소프트웨어82 명령어82 알고리즘80 디버깅80 컴파일80 정보수업80 컴퓨터78 앱78 해커톤78 자바76 게임제작76 반복문76 조건문76 버그74 함수72 변수72 웹사이트70 키보드66 노트북64 로봇60',
+'버그':'오류95 에러95 결함90 버그수정90 오작동88 벌레88 디버깅86 곤충86 해충84 고장80 패치80 딱정벌레80 보안취약점78 바퀴벌레76 먹통74 실수74 충돌72 개미72 모기72 프로그램72 바이러스72 파리70 거미70 코딩70 업데이트66 렉66 문제66 살충제66 개발자62 해킹60',
+'마우스':'무선마우스94 광마우스94 게이밍마우스94 마우스패드92 생쥐92 쥐90 클릭86 더블클릭86 트랙볼86 펜마우스86 들쥐84 커서84 포인터84 드래그84 터치패드84 컴퓨터80 키보드80 휠80 스크롤78 미키마우스74 햄스터70 모니터66 버튼66 노트북64 손목62 화살표62 고양이60 컴퓨터실60 쥐덫60 치즈55',
+'해커':'화이트해커94 블랙해커94 크래커92 해킹92 사이버공격86 사이버범죄82 정보보안82 보안80 악성코드80 보안전문가80 침입78 랜섬웨어78 디도스78 바이러스76 정보유출76 비밀번호74 프로그래머74 암호72 컴퓨터72 피싱72 방화벽72 개인정보70 범죄자70 어나니머스70 코드66 스파이66 도둑64 털이범60 사기꾼60 후드티55',
+'컴퓨터실':'컴퓨터교실97 전산실95 정보실92 실습실86 컴퓨터84 정보수업84 멀티미디어실84 피시방80 실습78 시청각실78 코딩76 서버실74 정보선생님74 교실72 모니터72 키보드70 마우스70 인터넷68 학교66 과학실66 타자연습66 노트북64 랜선64 프린터62 연구실62 자리배치60 음악실60 선생님58 의자50 에어컨48',
+'검색':'서치96 찾기92 탐색92 검색어92 검색엔진92 검색창90 조회88 리서치88 구글84 수색84 네이버82 키워드82 조사80 인터넷78 색인78 포털76 지식인74 정보72 탐구72 웹사이트70 링크66 결과66 백과사전66 돋보기66 수사66 필터66 클릭62 알고리즘62 질문60 유튜브60',
+'바이러스':'컴퓨터바이러스94 병균92 병원체92 악성코드92 감염90 백신88 세균86 전염병86 웜86 백신프로그램86 트로이목마84 코로나84 미생물84 바이러스성84 독감82 랜섬웨어82 질병80 감기78 감염경로78 면역76 해킹74 해커74 보안72 마스크66 기침66 병원66 손씻기62 스팸62 열60 의사60',
+'모니터':'디스플레이95 스크린94 듀얼모니터94 화면92 모니터링92 엘시디86 감시86 지켜보기84 컴퓨터82 해상도82 관찰82 텔레비전80 본체80 화질80 모니터암80 키보드74 픽셀74 마우스72 노트북70 점검70 감독관70 영상68 밝기66 그래픽66 체험단66 확인66 게임64 테스트62 평가단58 시청자50',
+'유튜버':'크리에이터95 유튜브92 스트리머88 구독자88 채널88 인플루언서86 영상86 구독86 비제이86 틱톡커86 개인방송86 조회수84 브이로그82 콘텐츠82 편집80 먹방80 썸네일80 영상편집자80 구독과좋아요80 좋아요78 슈퍼챗76 시청자76 라이브74 댓글74 방송72 카메라70 아프리카티비70 광고68 연예인66 알고리즘64',
+'연구소':'연구센터96 기업부설연구소95 랩94 국립연구소94 연구실92 실험실90 싱크탱크88 연구원86 연구86 실험84 과학자82 개발82 박사78 논문78 대학74 기관72 첨단70 기술72 실험복72 발명70 학회70 현미경70 카이스트70 시험관68 과학관66 화학실66 데이터66 비커64 우주64 인공지능60',
+'게임':'비디오게임95 컴퓨터게임95 온라인게임94 모바일게임94 오락90 보드게임90 게임기90 게이머90 놀이88 콘솔88 플레이84 시합82 닌텐도82 플레이스테이션82 경기80 레벨80 퀘스트80 아이템80 마인크래프트80 테트리스78 스테이지78 게임중독78 캐릭터76 점수76 피시방76 롤74 퍼즐74 승리70 패배68 데블스플랜60',
+'클라우드':'스토리지92 온라인저장소92 아이클라우드92 구름90 구글드라이브90 웹하드90 원드라이브88 저장공간88 서버86 드라이브86 네이버마이박스86 데이터센터84 저장소84 백업84 동기화82 데이터82 업로드78 인터넷76 다운로드74 파일72 용량72 컴퓨터70 아마존68 계정66 서비스66 하늘64 비60 날씨58 안개55 솜사탕40',
+'스피커':'블루투스스피커95 인공지능스피커94 연사92 확성기90 사운드90 화자90 음향88 오디오88 우퍼88 연설자88 스테레오86 발표자86 말하는사람86 앰프84 소리84 헤드폰80 볼륨80 음질80 이어폰78 마이크78 음악76 대변인74 라디오72 방송실70 노래66 콘서트66 아나운서66 소음62 진동62 전원54',
+'디자이너':'그래픽디자이너97 패션디자이너97 제품디자이너96 웹디자이너96 유아이디자이너94 편집디자이너94 디자인92 디자인회사88 일러스트레이터86 패션82 포토샵80 로고80 인테리어80 아티스트80 시안80 포트폴리오80 예술가74 스케치74 폰트74 건축가74 화가72 옷70 기획자70 미술70 디자이너브랜드70 색상66 캐드66 패턴66 작가64 감각60',
+'공장':'제조공장97 생산공장97 작업장92 제작소90 반도체공장90 공장지대88 제조88 컨베이어벨트88 공장장86 생산86 조립86 제철소86 산업단지84 기계82 노동자82 공업82 근로자80 산업80 제품78 자동화76 굴뚝74 정비소74 창고72 작업복70 로봇70 원료70 매연66 회사66 직원64 수출62',
+'저장':'세이브95 보관92 저장소88 비축90 저장공간90 다른이름으로저장90 보존86 백업86 축적84 메모리84 하드디스크80 유에스비80 클라우드80 기록80 창고80 디스크80 파일78 기억78 모으기78 데이터76 저금74 컴퓨터72 냉장고72 다운로드70 쌓기70 냉동66 김치냉장고66 아끼기64 은행62 단축키60',
+'창':'창문95 유리창94 윈도우92 창호90 창가90 창틀88 창닫기88 창밖88 팝업창86 대화창86 창던지기84 커튼82 검색창82 창구82 블라인드80 방충망80 윈도우즈80 유리78 탭78 화면76 브라우저76 창살76 베란다72 햇빛70 방패70 메뉴66 무기66 아이콘64 바람62 집60',
+'로봇':'기계인간96 휴머노이드95 산업용로봇94 안드로이드92 로봇청소기90 로봇팔90 깡통로봇90 사이보그88 기계82 챗봇82 인공지능80 자동화80 센서76 트랜스포머76 터미네이터76 모터74 미래72 드론72 아톰72 코딩70 컴퓨터70 인간70 기술70 조립70 건담70 프로그래밍68 공장66 장난감66 아이언맨66 레고62',
+'선생님':'교사97 쌤97 선생96 스승95 은사94 강사92 담임92 정보선생님92 가르침90 체육선생님90 과학선생님90 훈장님88 교수86 수업86 교장84 학교84 멘토84 교감82 학생82 교실82 코치82 교육80 출석부72 칠판72 교과서72 숙제70 시험68 상담66 원장66 가정통신문62',
+'교실':'강의실92 학습실90 학급86 반84 학교84 칠판84 수업84 책상82 선생님82 학생82 전자칠판82 교탁80 공부방80 과학실78 컴퓨터실76 음악실76 미술실76 사물함76 교무실74 시간표74 의자72 복도72 독서실70 강당70 반장70 교과서70 청소66 체육관66 학원66 급식60',
+'채팅':'채팅방95 단톡방94 메신저92 카톡92 라이브채팅92 오픈채팅92 대화90 카카오톡90 단체방90 메시지90 디엠88 톡88 대화창88 문자86 소통84 답장82 이모티콘80 온라인80 수다80 챗봇80 실시간74 인터넷72 댓글72 스마트폰72 알림72 닉네임70 읽씹70 귓속말66 친구62 줌60',
+'사과':'능금96 사죄96 풋사과92 사과문92 사과나무90 과일88 사과즙88 부사86 사과잼86 사과껍질86 홍로84 미안함84 애플84 배82 애플파이82 용서82 과수원80 반성80 유감80 잘못78 화해76 바나나72 딸기72 포도72 뉴턴70 해명70 빨간색66 백설공주66 변명66 아이폰60',
+'프린터':'인쇄기97 레이저프린터96 잉크젯프린터96 복합기94 인쇄92 출력92 복사기90 프린트90 삼디프린터90 출력물90 잉크86 토너86 카트리지86 스캐너84 인쇄소84 용지82 종이걸림82 종이80 복사80 팩스80 활판80 문서76 컴퓨터74 컬러70 흑백70 교무실66 학습지64 신문62 판화62 해상도60',
+'은행':'저축은행94 현금인출기94 금융기관92 인터넷뱅킹92 모바일뱅킹92 은행원90 통장90 계좌90 에이티엠90 예금88 적금88 저금86 대출86 이자86 송금86 금리84 돈82 금고82 현금80 체크카드80 환전80 창구80 신용카드78 지점78 카드74 경제74 번호표72 투자70 주식66 보안68',
+'암호':'패스워드96 비밀번호95 암호화94 비번94 암호문94 복호화90 암호표90 시저암호90 핀번호90 해독86 정보보안86 비밀84 보안82 모스부호82 인증82 오티피82 보안카드82 잠금80 코드80 키80 공인인증서80 자물쇠74 해커74 열쇠72 수수께끼70 지문70 스파이68 숫자62 퀴즈60 문자60',
+'키':'열쇠96 신장95 마스터키94 카드키90 비상키88 키재기88 키다리88 키높이86 열쇠고리86 성장판86 키홀더84 큰키84 작은키84 체격84 자물쇠82 도어락82 성장82 문80 암호80 잠금장치80 몸무게80 신체80 비밀번호74 현관문72 거인72 줄자70 키보드66 농구62 운동62 우유56',
+'카메라':'사진기97 디지털카메라95 디카94 감시카메라90 렌즈88 사진88 촬영88 폴라로이드88 웹캠88 셔터86 캠코더86 플래시84 삼각대84 사진작가84 시시티비84 블랙박스84 포토그래퍼82 줌82 초점82 필름80 셀카80 화소80 동영상78 영상78 앵글76 메모리카드74 스마트폰70 렌즈캡70 앨범66 전문가50',
+'택배기사':'배송기사97 택배원96 배달원92 택배86 배송86 배달86 집배원84 택배차84 우체부84 소포84 퀵서비스82 물류82 택배함82 운송80 송장80 운송장80 기사님80 운전기사78 상자76 박스76 로켓배송74 짐74 트럭72 쿠팡72 부재중72 문앞66 물건66 고객62 초인종60 아파트60',
+'우체국':'우편국97 체신청90 우체통90 우편88 편지88 우표88 집배원88 우체부88 소포86 등기86 우편번호86 우편함86 국제우편84 엽서82 서신82 택배80 봉투80 소인80 발송80 전보76 주소72 배달70 택배상자70 관공서66 창구66 접수66 송금62 은행60 저금55 빨간색50',
+'통신':'이동통신96 무선통신95 통신망95 정보통신94 통신사92 기지국90 네트워크88 송신88 수신88 연락86 커뮤니케이션86 전파86 엘티이86 소통84 전화84 인터넷84 와이파이84 신호82 안테나82 위성82 휴대폰82 모뎀82 스마트폰80 라우터80 프로토콜80 전보80 블루투스78 데이터76 우편72',
+'문자':'글자95 문자메시지95 텍스트92 메시지90 문자전송90 문자열88 상형문자88 한글86 갑골문자86 한자86 알파벳84 카톡84 쪽지84 유니코드82 채팅80 기호80 자음80 모음80 아스키코드80 서체78 답장78 폰트76 인코딩76 단어76 휴대폰72 숫자72 메일72 스마트폰70 이모티콘70 편지70',
+'드론':'무인기97 무인항공기97 배달드론94 쿼드콥터92 멀티콥터92 레이싱드론92 코딩드론90 항공촬영88 원격조종88 프로펠러84 비행84 조종기82 수벌80 리모컨78 헬리콥터76 정찰76 로봇74 비행기72 카메라70 군사70 촬영66 모터66 택배64 배터리62 날개62 하늘60 자격증60 장난감56 벌레52 꿀벌50',
+'과학자':'화학자94 물리학자94 생물학자94 천문학자92 지구과학자92 연구원90 과학90 학자86 실험86 연구86 박사86 공학자84 의학자84 실험실84 연구소84 아인슈타인82 발명가80 뉴턴80 퀴리부인80 발견80 노벨상78 과학선생님78 교수78 실험복76 이론76 엔지니어76 가설74 논문74 에디슨74 현미경72',
+'우주정거장':'국제우주정거장97 우주정류장95 우주기지94 우주비행사90 우주선88 우주88 미르88 인공위성86 무중력86 도킹86 텐궁86 로켓84 스테이션84 달기지84 우주개발84 우주실험84 궤도82 나사82 우주복82 우주탐사82 정거장80 우주식량74 지구70 행성70 발사70 천문대66 화성66 망원경62 은하60',
+'발명':'발명품95 고안품94 창안92 발명가92 고안90 특허90 발명대회90 개발88 시제품86 아이디어84 에디슨82 발견82 신제품82 메이커82 창조80 혁신80 기술80 창의력80 과학76 설계76 제작74 상상력74 전구72 연구70 실험70 엔지니어70 라이트형제70 증기기관70 기계66 전화기66',
+'칩':'마이크로칩97 칩셋96 집적회로95 포테이토칩94 아이씨92 반도체90 프로세서88 전자부품88 감자칩88 스낵88 씨피유86 회로86 실리콘86 과자86 메모리84 웨이퍼84 지피유82 기판82 나초82 카지노칩80 프링글스80 조각78 컴퓨터76 칩스76 엔비디아74 토큰74 파편74 스마트폰70 삼성66 부스러기60'
+};
+
+const DICT={};for(const[k,v]of Object.entries(DICT_RAW)){const m={};for(const t of v.split(/\s+/)){const x=t.match(/^([가-힣]+)(\d+)$/);if(x)m[x[1]]=+x[2]}DICT[k]=m}
+const SETS={
+  show:{name:'방송 스타일 (사물·직업·장소·활동·동음이의어)',envs:[['우비','화가','공항','수영','대기'],['우유','요리사','서점','대화','전복'],['지우개','소방관','놀이공원','등산','배'],['거울','의사','박물관','산책','눈'],['시계','경찰관','시장','달리기','다리'],['안경','가수','병원','낚시','차'],['이불','기자','학교','줄넘기','밤'],['모자','농부','바다','노래','말']]},
+  info:{name:'정보 교과',envs:[['키보드','프로그래머','데이터센터','코딩','버그'],['마우스','해커','컴퓨터실','검색','바이러스'],['모니터','유튜버','연구소','게임','클라우드'],['스피커','디자이너','공장','저장','창'],['로봇','선생님','교실','채팅','사과'],['프린터','기자','은행','암호','키'],['카메라','택배기사','우체국','통신','문자'],['드론','과학자','우주정거장','발명','칩']]}
+};
+const DEF=()=>({teams:7,names:['1팀','2팀','3팀','4팀','5팀','6팀','7팀'],set:'show',custom:'',rounds:2,double:true,hintSec:120,maxHints:10,guessSec:60,th:95,pieces:1,reveal:'near'});
+const ACTIVE=['ready','hint','revealing','reveal','guess','judge'];
+const app=document.getElementById('app');
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').replace(/\s+/g,'');
+const clone=o=>JSON.parse(JSON.stringify(o));
+const rid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const pushId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pad2=n=>String(n).padStart(2,'0');
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return pad2(Math.floor(s/60))+':'+pad2(s%60)};
+const fmtMin=s=>s%60?(Math.floor(s/60)?Math.floor(s/60)+'분 ':'')+(s%60)+'초':(s/60)+'분';
+const heat=s=>`color-mix(in oklab, var(--red) ${Math.max(0,Math.min(100,(s-30)/65*100)).toFixed(0)}%, var(--cold))`;
+const clampInt=(v,a,b,d)=>{v=parseInt(v,10);return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d};
+const hash=(str,seed=7)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
+const LK='hwl:';
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(LK+k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(LK+k):localStorage.setItem(LK+k,JSON.stringify(v))}catch(e){}};
+const safeParse=s=>{try{return typeof s==='string'?JSON.parse(s):s}catch(e){return null}};
+const BOTMAP=["..kkk....kkk..","..kpk....kpk..","..kpk....kpk..","..kpk....kpk..","..kgk....kgk..","kkkkkkkkkkkkkk","kwwwwwwwwwwwwk","kwkkkkkkkkkkwk","kwkcccccccckwk","kwkckcccckckwk","kwkccckkccckwk","kwkkkkkkkkkkwk","kwrwwwwwwwwrwk","kkkkkkkkkkkkkk","...kgk..kgk...","...kkk..kkk..."];
+const BOTCOL={k:'#3b2f4a',w:'#ffffff',p:'#ffb3cf',g:'#d9d0e6',c:'#9fe3f0',r:'#ff8db5'};
+const BOTSVG=BOTMAP.map((row,y)=>[...row].map((c,x)=>c==='.'?'':`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${BOTCOL[c]}"/>`).join('')).join('');
+const bot=cls=>`<svg class="bot ${cls||''}" viewBox="0 0 14 16" aria-hidden="true">${BOTSVG}</svg>`;
+
+/* ---------- 실시간 연결 (Firebase 또는 체험 모드) ---------- */
+function mockNet(){
+  const K='hwl:mockdb';const ls=new Map();let bc=null;try{bc=new BroadcastChannel('hwl-mock')}catch(e){}
+  const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}};let tree=load();
+  const parts=p=>p.split('/').filter(Boolean);
+  const get=(t,p)=>parts(p).reduce((o,k)=>o&&typeof o==='object'?o[k]:undefined,t);
+  const put=(p,v)=>{const ks=parts(p);let o=tree;for(let i=0;i<ks.length-1;i++){if(!o[ks[i]]||typeof o[ks[i]]!=='object')o[ks[i]]={};o=o[ks[i]]}const l=ks[ks.length-1];if(v==null)delete o[l];else o[l]=clone(v)};
+  const fire=()=>{for(const info of ls.values()){const v=get(tree,info.p);const s=JSON.stringify(v??null);if(s!==info.last){info.last=s;info.cb(v==null?null:clone(v))}}};
+  const commit=()=>{try{localStorage.setItem(K,JSON.stringify(tree))}catch(e){}try{bc&&bc.postMessage(1)}catch(e){}fire()};
+  if(bc)bc.onmessage=()=>{tree=load();fire()};
+  addEventListener('storage',e=>{if(e.key===K){tree=load();fire()}});
+  return{kind:'mock',offset:0,connected:true,
+    on(p,cb){const key={};const info={p,cb,last:undefined};ls.set(key,info);setTimeout(()=>{if(ls.has(key)){const v=get(tree,p);info.last=JSON.stringify(v??null);cb(v==null?null:clone(v))}},0);return()=>ls.delete(key)},
+    async set(p,v){tree=load();put(p,v);commit()},
+    async update(p,o){tree=load();for(const[k,v]of Object.entries(o))put(p+'/'+k,v);commit()},
+    async push(p,v){tree=load();const k=pushId();put(p+'/'+k,v);commit();return k},
+    async setIfEmpty(p,v){tree=load();if(get(tree,p)!=null)return false;put(p,v);commit();return true},
+    async once(p){const v=get(load(),p);return v==null?null:clone(v)}};
+}
+function fbNet(cfg){
+  firebase.initializeApp(cfg);const d=firebase.database();const au=firebase.auth();
+  const N={kind:'fb',offset:0,connected:false,
+    on(p,cb){const r=d.ref(p);const h=s=>cb(s.val());r.on('value',h,()=>{});return()=>r.off('value',h)},
+    set:(p,v)=>d.ref(p).set(v==null?null:clone(v)),
+    update:(p,o)=>d.ref(p).update(clone(o)),
+    async push(p,v){const r=d.ref(p).push();await r.set(clone(v));return r.key},
+    async setIfEmpty(p,v){const r=await d.ref(p).transaction(c=>c===null?clone(v):undefined);return r.committed},
+    async once(p){return(await d.ref(p).get()).val()}};
+  d.ref('.info/serverTimeOffset').on('value',s=>{N.offset=s.val()||0});
+  d.ref('.info/connected').on('value',s=>{N.connected=!!s.val();changed()});
+  N.user=null;N.authReady=false;
+  au.onAuthStateChanged(u=>{N.user=u;N.authReady=true;onAuth()});
+  N.anon=()=>au.currentUser?Promise.resolve(au.currentUser):au.signInAnonymously().then(r=>r.user);
+  N.google=()=>au.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+  N.signOut=()=>au.signOut();
+  return N;
+}
+let NET=null,netErr='';
+if(CONFIG.firebase){if(window.firebase){try{NET=fbNet(CONFIG.firebase)}catch(e){netErr='Firebase 연결 설정이 잘못됐어요.'}}else netErr='Firebase를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'}
+else if(lsGet('mock'))NET=mockNet();
+const now=()=>Date.now()+((NET&&NET.offset)||0);
+const ADMIN_HASH=CONFIG.adminHash||(NET&&NET.kind==='mock'?hash('0000'):'');
+const FB=()=>NET&&NET.kind==='fb';
+const isAdmin=()=>FB()?!!(NET.user&&!NET.user.isAnonymous&&NET.user.email&&CONFIG.adminEmail&&NET.user.email.toLowerCase()===CONFIG.adminEmail.toLowerCase()):(!!ADMIN_HASH&&sessionStorage.getItem('hwl:auth')===ADMIN_HASH);
+const authed=()=>!FB()||!!NET.user;
+const myId=()=>FB()?(NET.user&&NET.user.uid):cid;
+function onAuth(){if(!FB())return;if(!NET.user&&!isAdminRoute())NET.anon().catch(()=>{netErr='익명 로그인을 할 수 없어요. 선생님께 알려 주세요.';changed()});if(NET.user&&me&&!isAdminRoute())NET.set(`rooms/${me.pin}/players/${NET.user.uid}`,{n:me.name,t:me.team,tk:'t'+me.team,at:now()}).catch(()=>{});for(const k of Object.keys(subs))sub(k,null);syncSubs();ui.key='';changed()}
+
+/* ---------- 상태 ---------- */
+let S=null;
+const R={players:{},hidden:null,hints:{},scores:{},done:{},ans:{}};
+const ssGet=k=>{try{return JSON.parse(sessionStorage.getItem(LK+k))}catch(e){return null}};
+const ssSet=(k,v)=>{try{v==null?sessionStorage.removeItem(LK+k):sessionStorage.setItem(LK+k,JSON.stringify(v))}catch(e){}};
+let cid=ssGet('cid');if(!cid){cid=rid();ssSet('cid',cid)}
+let me=ssGet('me');
+const ADM={pin:lsGet('adminPin')};
+const ui={route:location.hash.slice(1),key:'',ending:false,menu:'',secret:false,drawing:false,rev:0,seenKey:'',seenN:0,buzz:'',sound:true,pick:'',pickKey:'',join:{pin:'',team:null,name:''},bmsg:'',sending:false,gmsg:'',lastTick:0};
+const subs={};
+const isAdminRoute=()=>ui.route==='admin'||ui.route==='monitor';
+const curPin=()=>isAdminRoute()?ADM.pin:(me&&me.pin);
+const base=()=>'rooms/'+curPin();
+function sub(n,path,cb){const c=subs[n];if(c&&c.path===path)return;if(c)c.off();if(!path){delete subs[n];if(n!=='state')R[n]=n==='hidden'?null:{};return}subs[n]={path,off:NET.on(path,cb)}}
+function syncSubs(){
+  if(!NET||!authed())return;const pin=curPin();const adm=isAdminRoute()&&isAdmin();
+  if(!pin||(isAdminRoute()&&!adm)||!['','admin','monitor'].includes(ui.route)){for(const k of Object.keys(subs))sub(k,null);S=null;return}
+  const b='rooms/'+pin;
+  sub('state',b+'/state',v=>{S=v?safeParse(v):null;syncSubs();changed()});
+  sub('players',adm?b+'/players':null,v=>{R.players=v||{};changed()});
+  const t=S&&S.turn,tk=t&&ACTIVE.concat('turnEnd').includes(S.phase)?t.key:null;
+  const setterMe=!adm&&me&&t&&t.team===me.team;const full=adm||setterMe;
+  sub('scores',tk?`${b}/scores/${tk}`:null,v=>{R.scores=v||{};changed()});
+  sub('done',tk?`${b}/done/${tk}`:null,v=>{R.done=v||{};changed()});
+  sub('hidden',tk&&full?`${b}/hidden/${tk}`:null,v=>{R.hidden=v;changed()});
+  sub('hints',tk&&full?`${b}/hints/${tk}`:null,v=>{R.hints=v||{};changed()});
+  const ak=tk&&(S.phase==='guess'||S.phase==='judge')?`${b}/ans/${tk}_s${S.stage}`:null;
+  sub('ans',ak?(adm?ak:(me&&!setterMe?ak+'/t'+me.team:null)):null,v=>{R.ans=v||{};changed()});
+}
+
+/* ---------- AI·사전 판정 ---------- */
+const RUBRIC=`당신은 두뇌 게임 '히든 워드'의 유사도 심판입니다. 히든 워드와 다른 단어가 얼마나 비슷한지 0~100 정수로 매깁니다.
+기준: 1) 의미적 거리(뜻이 얼마나 가까운가) 2) 문맥적 공생(함께 자주 쓰이는가) 3) 관계적 구조(상위어·하위어, 부분·전체, 반의어, 같은 범주).
+함께 자주 쓰이기만 하고 뜻이 다른 단어는 75점을 넘기 어렵고, 95점 이상은 뜻이 거의 같은 동의어·유의어에만 줍니다. 히든 워드가 동음이의어·다의어이면 상대 단어와 가장 가까운 뜻을 기준으로 봅니다.
+눈금: 97~99 사실상 같은 뜻 / 90~96 매우 가까운 유의어·직접적 상하위어 / 75~89 대표적 연상 / 50~74 분명히 관련 / 25~49 약한 관련 / 0~24 거의 무관. 같은 단어가 아니면 100점은 주지 않습니다.`;
+const gemKey=()=>localStorage.getItem('hwl:gemkey')||'';
+const gemModel=()=>localStorage.getItem('hwl:gemmodel')||'gemini-2.5-flash';
+async function gem(prompt){
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gemModel())}:generateContent?key=${encodeURIComponent(gemKey())}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})});
+  if(!r.ok)throw new Error('Gemini 오류 '+r.status);
+  const j=await r.json();const t=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');const m=t.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:t);
+}
+const dictScore=(hid,w)=>DICT[hid]&&DICT[hid][w]!=null?DICT[hid][w]:null;
+async function autoJudge(hid,w){
+  const d=dictScore(hid,w);if(d!=null)return{s:d,ok:true,why:'단어 사전',src:'d'};
+  if(gemKey()){const r=await gem(`${RUBRIC}\n\n히든 워드: ${hid}\n힌트 단어: ${w}\n\nnoun은 힌트 단어가 한국어 명사이면 true, 아니면 false.\nJSON만 답하세요: {"noun": true, "score": 0, "why": "15자 이내 이유"}`);const s=Math.round(Number(r.score));if(!Number.isFinite(s))throw new Error('bad');return{s:Math.max(0,Math.min(99,s)),ok:r.noun!==false,why:String(r.why||'AI 판정').slice(0,30),src:'g'}}
+  return null;
+}
+async function nearest(hid,ex){
+  const d=DICT[hid];
+  if(d){const e=Object.entries(d).filter(([w])=>!ex.includes(w)&&!w.includes(hid)).sort((a,b)=>b[1]-a[1])[0];if(e)return{word:e[0],score:e[1]}}
+  if(gemKey()){try{const r=await gem(`${RUBRIC}\n\n히든 워드 "${hid}"와 유사도가 가장 높은 한국어 일반 명사 1개를 고르세요. "${hid}" 자체나 포함한 단어, 다음 단어는 제외: ${ex.join(', ')||'없음'}.\nJSON만: {"word":"단어","score":0}`);const w=norm(r.word);if(w&&/^[가-힣]+$/.test(w)&&!w.includes(hid))return{word:w,score:Math.max(0,Math.min(99,Math.round(Number(r.score))||95))}}catch(e){}}
+  return null;
+}
+
+/* ---------- 게임 계산 ---------- */
+const envList=c=>c.set==='custom'?String(c.custom||'').split('\n').map(l=>l.split(/[,\s]+/).map(norm).filter(Boolean)).filter(a=>a.length):(SETS[c.set]||SETS.show).envs;
+const tn=t=>(S&&S.cfg.names[t])||((t+1)+'팀');
+const mult=t=>t&&t.round===2&&S.cfg.double?2:1;
+const allTurns=()=>S?[...(S.log||[]),...(S.turn?[S.turn]:[])]:[];
+const winners=j=>j.res.filter(r=>r.correct).map(r=>r.team);
+function scores(){const sc=Array(S.cfg.teams).fill(0);for(const t of allTurns()){const m=mult(t);for(const j of t.judges||[]){const w=winners(j);if(w.length)w.forEach(x=>sc[x]+=m);else sc[t.team]+=j.stage*m}}for(const a of S.adj||[])sc[a.t]+=a.p;return sc}
+function pieces(){const p=Array(S.cfg.teams).fill(S.cfg.pieces);for(const t of allTurns())for(const j of t.judges||[])for(const r of j.res)if(r.piece)p[r.team]--;for(const a of S.padj||[])p[a.t]+=a.p;return p}
+const pieceUsedThisTurn=t=>(S.turn&&S.turn.judges||[]).some(j=>j.res.some(r=>r.team===t&&r.piece));
+function ranking(){const sc=scores();const ids=S.order.slice().sort((a,b)=>sc[b]-sc[a]);const res=[];ids.forEach((t,i)=>res.push({t,s:sc[t],rank:i>0&&sc[t]===sc[ids[i-1]]?res[i-1].rank:i+1}));const last=res.length?res[res.length-1].rank:0;res.forEach(x=>x.home=x.rank<=2?'생활동':x.rank===last?'탈락':'감옥동');return res}
+const mkTurn=(s,round,ti)=>({key:s.gid+'-'+round+'-'+ti,round,team:s.order[ti],judges:[],reveals:[],stageScores:{},hints:null,hidden:null});
+const hiddenW=()=>R.hidden&&R.hidden.w?R.hidden.w:null;
+function hintList(){const sc=R.scores||{};return Object.entries(R.hints||{}).map(([id,h])=>({id,w:h.w,st:h.st,at:h.at||0,by:h.by||'',...(sc[id]?{s:sc[id].s,ok:sc[id].ok,why:sc[id].why,scored:true}:{scored:false})})).sort((a,b)=>a.at-b.at)}
+function scoreList(st){return Object.values(R.scores||{}).filter(x=>x.st===st&&x.ok).sort((a,b)=>(a.at||0)-(b.at||0))}
+const players=t=>Object.values(R.players||{}).filter(p=>p.t===t).map(p=>p.n);
+const REASON={'95':'95% 돌파 — 힌트 제시 즉시 종료','max':'힌트를 모두 사용했어요','stop':'출제 팀이 힌트 제시를 끝냈어요','host':'진행자가 힌트 제시를 끝냈어요','time':'제한 시간이 끝났어요'};
+const SRCL={hint:'95% 돌파 힌트',best:'출제 팀 힌트 중 최고 유사도',near:'95% 미달 — 히든 워드와 가장 가까운 단어',none:'공개할 단어 없음'};
+
+/* ---------- 소리·알림 ---------- */
+let ac=null;
+function tone(f,d,type,v){if(!ui.sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.08,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const sfx={score:()=>tone(880,.14,'triangle',.08),hot:()=>{tone(523,.2,'square',.05);setTimeout(()=>tone(784,.35,'square',.05),130)},reveal:()=>{tone(392,.15,'triangle',.1);setTimeout(()=>tone(587,.3,'triangle',.1),150)},buzz:()=>tone(160,.6,'square',.07),tick:()=>tone(1200,.04,'square',.03)};
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(ui.tt);ui.tt=setTimeout(()=>t.hidden=true,3600)}
+
+/* ---------- 관리자 진행 ---------- */
+function writeS(n){n.ts=now();S=n;const b=base();NET.set(b+'/state',JSON.stringify(n));const sk=n.turn&&ACTIVE.concat('turnEnd').includes(n.phase)?'t'+n.turn.team:'';if(sk!==ui.lastSK){ui.lastSK=sk;NET.set(b+'/setterK',sk)}const jn=JSON.stringify(n.cfg.names.slice(0,n.cfg.teams));if(jn!==ui.lastJoin){ui.lastJoin=jn;NET.set(b+'/join',{open:true,names:n.cfg.names.slice(0,n.cfg.teams),teams:n.cfg.teams})}syncSubs();changed()}
+function archiveNow(){if(!S||!S.pin)return;return NET.set('archive/'+S.pin+'_'+S.gid,{at:now(),pin:S.pin,state:JSON.stringify(S),players:R.players||{}}).catch(()=>toast('기록 보관에 실패했어요.'))}
+async function closeRoom(){await archiveNow();await NET.set('rooms/'+ADM.pin,null);ADM.pin=null;lsSet('adminPin',null);for(const k of Object.keys(subs))sub(k,null);S=null;ui.menu='';ui.lastSK=ui.lastJoin=undefined;ui.key='';render();toast('방을 닫고 기록을 보관함에 저장했어요.')}
+const withS=(st,f)=>{const o=S;S=st;try{return f()}finally{S=o}};
+function setS(f){const n=clone(S);f(n);writeS(n)}
+async function createRoom(){let pin;for(let i=0;i<20;i++){pin=String(1000+Math.floor(Math.random()*9000));if(!(await NET.once('rooms/'+pin+'/state')))break}ADM.pin=pin;lsSet('adminPin',pin);ui.rev++;ui.lastSK=ui.lastJoin=undefined;writeS({pin,gid:rid(),cfg:(S&&S.cfg)||DEF(),phase:'setup',order:[],env:[],envs:null,adj:[],padj:[],log:[],round:1,ti:0,stage:1,deadline:0,turn:null})}
+function resetGame(){ui.rev++;ui.menu='';writeS({pin:ADM.pin,gid:rid(),cfg:S.cfg,phase:'setup',order:[],env:[],envs:null,adj:[],padj:[],log:[],round:1,ti:0,stage:1,deadline:0,turn:null})}
+function startGame(){
+  const c=S.cfg,n=c.teams,envs=envList(c);
+  if(envs.length<n)return toast(`봉투가 ${n}개 이상 필요해요. 지금 ${envs.length}개예요.`);
+  if(envs.slice(0,n).some(e=>e.length<c.rounds))return toast(`봉투마다 단어가 ${c.rounds}개 이상 있어야 해요.`);
+  setS(s=>{if(s.order.length!==n)s.order=shuffle([...Array(n).keys()]);const taken=new Set(),env=Array(n).fill(null);for(let t=0;t<n;t++){const v=s.env[t];if(v!=null&&v<envs.length&&!taken.has(v)){env[t]=v;taken.add(v)}}const free=shuffle([...Array(envs.length).keys()].filter(i=>!taken.has(i)));for(let t=0;t<n;t++)if(env[t]==null)env[t]=free.pop();Object.assign(s,{env,envs:envs.map(a=>a.slice()),round:1,ti:0,stage:1,log:[],adj:[],padj:[],phase:'ready'});s.turn=mkTurn(s,1,0)});
+}
+function startHint(){if(!hiddenW())return toast('출제 팀이 히든 워드를 먼저 골라야 해요.');setS(s=>{s.phase='hint';s.deadline=now()+s.cfg.hintSec*1000})}
+async function endHint(reason){
+  if(ui.ending||!S||!S.turn||S.phase!=='hint')return;ui.ending=true;
+  try{
+    const st=S.stage,hid=hiddenW(),hs=hintList().filter(h=>h.st===st&&h.scored&&h.ok),scs=hs.map(h=>h.s),th=S.cfg.th;
+    const top=hs.find(h=>h.s>=th);let rv=null;
+    const best=()=>{const b=hs.reduce((a,x)=>x.s>a.s?x:a);return{stage:st,word:b.w,score:b.s,src:'best'}};
+    if(top)rv={stage:st,word:top.w,score:top.s,src:'hint',no:hs.indexOf(top)+1};
+    else if(S.cfg.reveal==='best'&&hs.length)rv=best();
+    else{setS(s=>{s.phase='revealing';s.turn.stageScores['s'+st]=scs;s.turn.endReason=reason});const ex=[...hintList().map(h=>h.w),...S.turn.reveals.map(r=>r.word)];const r=hid?await nearest(norm(hid),ex):null;rv=r?{stage:st,word:r.word,score:r.score,src:'near'}:hs.length?best():{stage:st,word:'(없음)',score:0,src:'none'}}
+    setS(s=>{s.phase='reveal';s.turn.stageScores['s'+st]=scs;s.turn.endReason=reason;s.turn.reveals.push(rv)});sfx.reveal();
+  }finally{ui.ending=false}
+}
+function startGuess(){setS(s=>{s.phase='guess';s.deadline=now()+s.cfg.guessSec*1000})}
+function judge(){
+  const hw=hiddenW();if(!hw)return toast('히든 워드 정보를 아직 받지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+  const hid=norm(hw),pc=pieces(),ans=R.ans||{};
+  const res=S.order.filter(t=>t!==S.turn.team).map(t=>{const a=ans['t'+t]||{};const canP=pc[t]>0&&!pieceUsedThisTurn(t);const a1=norm(a.a1),a2=canP&&a.pc?norm(a.a2):'';const answers=[a1,a2].filter(Boolean);return{team:t,answers,piece:!!a2,correct:answers.some(x=>x===hid)}});
+  setS(s=>{s.turn.judges.push({stage:s.stage,res});s.phase='judge'});res.some(r=>r.correct)?sfx.hot():sfx.buzz();
+}
+function flip(t){setS(s=>{const j=s.turn.judges[s.turn.judges.length-1];const r=j&&j.res.find(x=>x.team===t);if(r)r.correct=!r.correct})}
+function endTurn(){const hw=hiddenW()||'?';const hs=hintList().map(h=>({w:h.w,stage:h.st,s:h.scored?h.s:null,why:h.why||'',ok:h.scored?h.ok:false,by:h.by}));setS(s=>{s.turn.hidden=hw;s.turn.hints=hs;s.phase='turnEnd'});archiveNow();sfx.reveal()}
+function nextTurn(){setS(s=>{s.log.push(s.turn);s.ti++;if(s.ti>=s.order.length){s.turn=null;s.phase=s.round<s.cfg.rounds?'roundEnd':'final'}else{s.turn=mkTurn(s,s.round,s.ti);s.stage=1;s.phase='ready'}});archiveNow()}
+function round2(){setS(s=>{s.round=2;s.ti=0;s.stage=1;s.turn=mkTurn(s,2,0);s.phase='ready'})}
+
+/* 자동 판정: 진행판(관리자) 화면에서만 돈다 */
+const inflight=new Set(),waiting=new Set();
+async function writeScore(h,r){
+  const tk=S.turn.key,b=base();
+  await NET.set(`${b}/scores/${tk}/${h.id}`,{s:r.s,ok:!!r.ok,why:r.why||'',st:h.st,at:h.at||now()});
+  const done=R.done||{};if(done['s'+h.st])return;
+  if(r.ok&&r.s>=S.cfg.th)return NET.set(`${b}/done/${tk}/s${h.st}`,'95');
+  const oks=hintList().filter(x=>x.st===h.st&&(x.id===h.id?r.ok:(x.scored&&x.ok))).length;
+  if(oks>=S.cfg.maxHints)NET.set(`${b}/done/${tk}/s${h.st}`,'max');
+}
+async function processHints(){
+  if(ui.route!=='admin'||!isAdmin()||!S||!S.turn||!ACTIVE.includes(S.phase))return;
+  const hw=hiddenW();if(!hw)return;const hid=norm(hw),all=hintList();
+  for(const h of all){
+    if(h.scored||inflight.has(h.id)||waiting.has(h.id))continue;
+    inflight.add(h.id);
+    try{
+      const w=norm(h.w);let r=null;
+      if(!/^[가-힣]+$/.test(w))r={s:0,ok:false,why:'한글 명사만 가능'};
+      else if(w.includes(hid))r={s:0,ok:false,why:'히든 워드 포함'};
+      else if(all.some(x=>x.id!==h.id&&norm(x.w)===w&&x.at<=h.at)||S.turn.reveals.some(x=>x.word===w))r={s:0,ok:false,why:'이미 나온 단어'};
+      else r=await autoJudge(hid,w).catch(()=>null);
+      if(r)await writeScore(h,r);else{waiting.add(h.id);changed()}
+    }finally{inflight.delete(h.id)}
+  }
+}
+function manualScore(id,val){const h=hintList().find(x=>x.id===id);if(!h||!S.turn)return;waiting.delete(id);writeScore(h,val==='x'?{s:0,ok:false,why:'선생님: 무효'}:{s:+val,ok:true,why:'선생님 판정'})}
+function adminAuto(){if(ui.route!=='admin'||!isAdmin()||!S||S.phase!=='hint'||ui.ending||!S.turn)return;const d=(R.done||{})['s'+S.stage];if(d)endHint(d);else if(now()>=S.deadline)endHint('time')}
+
+/* ---------- 학생 행동 ---------- */
+async function joinCheck(){const pin=norm($('#jpin')&&$('#jpin').value);if(!/^\d{4}$/.test(pin))return toast('PIN 4자리를 입력해 주세요.');if(FB())await NET.anon();let jn=null;try{jn=await NET.once('rooms/'+pin+'/join')}catch(e){}if(!jn||!jn.open)return toast('그 PIN의 방이 없어요. 선생님 화면의 PIN을 확인해 주세요.');ui.join={pin,team:null,name:'',cfg:{names:jn.names||[],teams:jn.teams||(jn.names||[]).length}};ui.key='';render()}
+async function joinDone(){const j=ui.join;const name=norm($('#jname')&&$('#jname').value).slice(0,10);if(!name)return toast('이름(닉네임)을 써 주세요.');if(j.team==null)return toast('팀을 골라 주세요.');if(FB())await NET.anon();try{await NET.set(`rooms/${j.pin}/players/${myId()}`,{n:name,t:j.team,tk:'t'+j.team,at:now()})}catch(e){return toast('참가하지 못했어요. 방이 닫혔는지 확인해 주세요.')}me={pin:j.pin,team:j.team,name};ssSet('me',me);ui.join={pin:'',team:null,name:''};ui.key='';syncSubs();render()}
+function leave(){if(me&&myId())NET.set(`rooms/${me.pin}/players/${myId()}`,null).catch(()=>{});me=null;ssSet('me',null);syncSubs();S=null;ui.key='';render()}
+async function lockHidden(){if(!ui.pick||!S||!S.turn)return;const ok=await NET.setIfEmpty(`${base()}/hidden/${S.turn.key}`,{w:ui.pick,by:me.name});if(!ok)toast('팀원이 먼저 골랐어요.');ui.pick=''}
+async function sendHint(){
+  const inp=$('#bin');if(!inp||ui.sending||!S||S.phase!=='hint'||!hiddenW())return;
+  const st=S.stage;if((R.done||{})['s'+st])return;
+  const w=norm(inp.value);if(!w)return;const hid=norm(hiddenW());const all=hintList();const say=m=>{ui.bmsg=m;patchStudent()};
+  if(!/^[가-힣]+$/.test(w))return say('한글 명사만 쓸 수 있어요. 영어·숫자·기호는 안 돼요.');
+  if(w.length>12)return say('12글자 이하로 써 주세요.');
+  if(w.includes(hid))return say('히든 워드나 히든 워드를 포함한 단어는 쓸 수 없어요.');
+  if(all.some(h=>norm(h.w)===w)||S.turn.reveals.some(r=>r.word===w))return say('이미 나온 단어예요.');
+  if(all.some(h=>!h.scored))return say('앞 힌트를 판정하는 중이에요. 잠시만요!');
+  if(all.filter(h=>h.st===st&&h.scored&&h.ok).length>=S.cfg.maxHints)return say('이번 차수 힌트를 모두 썼어요.');
+  ui.sending=true;try{await NET.push(`${base()}/hints/${S.turn.key}`,{w,st,by:me.name,at:now()});inp.value='';ui.bmsg=''}catch(e){ui.bmsg='보내지 못했어요. 다시 눌러 주세요.'}finally{ui.sending=false;patchStudent();const i=$('#bin');i&&i.focus()}
+}
+function stopHint(){if(!S||S.phase!=='hint')return;NET.set(`${base()}/done/${S.turn.key}/s${S.stage}`,'stop')}
+async function sendAnswer(){
+  if(!S||S.phase!=='guess')return;const a1=norm($('#ga1').value),pcEl=$('#gpc'),a2=pcEl&&pcEl.checked?norm($('#ga2').value):'';
+  if(!a1)return toast('답을 써 주세요.');
+  if(a1&&!/^[가-힣]+$/.test(a1))return toast('한글로 써 주세요.');
+  await NET.set(`${base()}/ans/${S.turn.key}_s${S.stage}/t${me.team}`,{a1,a2,pc:!!a2,by:me.name,at:now()});ui.gmsg='제출했어요! 시간이 남았으면 고쳐서 다시 낼 수 있어요.';sfx.score();patchStudent();
+}
+
+/* ---------- 공통 조각 ---------- */
+function nav(r){const links=[['','참가'],['admin','진행판'],['rules','규칙']];return `<nav class="nav"><a href="#" class="brand">${bot()}히든 <i>워드</i></a><div class="links">${links.map(([k,l])=>`<a href="#${k}" class="${r===k?'on':''}">${l}</a>`).join('')}</div></nav>`}
+function netLine(){if(netErr)return `<p class="netbad">${esc(netErr)}</p>`;if(NET&&NET.kind==='fb'&&!NET.connected)return '<p class="netbad">서버에 연결하는 중… (인터넷 연결을 확인해 주세요)</p>';if(NET&&NET.kind==='mock')return '<p class="netbad">체험 모드: 이 컴퓨터의 브라우저 창끼리만 연결돼요. <button class="btn sm" data-act="mockOff">체험 모드 끄기</button></p>';return''}
+function strip(){const sc=scores(),pc=pieces();return `<div class="strip">${S.order.map(t=>`<div class="team ${S.turn&&S.turn.team===t?'setter':''}"><span class="nm">${esc(tn(t))}</span><span class="sc">${sc[t]}</span><span class="pcs">피스 ${pc[t]}</span></div>`).join('')}</div>`}
+function hbar(timer){const t=S.turn,m=mult(t);return `<div class="hbar"><div class="hinfo"><span class="pill">${S.round}라운드${m>1?' · 점수 2배':''}</span><span class="pill alt">${S.stage}차 힌트</span><span>출제 <b>${esc(tn(t.team))}</b></span></div>${timer?'<div class="timer" id="timer">--:--</div>':''}</div>`}
+function clues(t){return t.reveals.length?`<div class="clues"><span class="mute">공개된 단어</span>${t.reveals.map(r=>`<span class="clue"><small>${r.stage}차</small>${esc(r.word)} <span style="color:${heat(r.score)}">${r.score}%</span></span>`).join('')}</div>`:''}
+function prevScores(t,upto){let o='';for(let k=1;k<upto;k++){const a=(t.stageScores||{})['s'+k];if(a)o+=`<p class="prev"><b>${k}차</b>${a.join(' · ')||'힌트 없음'}</p>`}return o}
+function slots(){let sl='';for(let i=0;i<S.cfg.maxHints;i++)sl+=`<div class="slot empty" id="sl${i}"><span class="no">${pad2(i+1)}</span><span class="mask">? ? ? ?</span><span class="pct">--</span><i class="bar"></i></div>`;return `<div class="track" id="track">${sl}</div>`}
+function revealCard(){const t=S.turn,rv=t.reveals[t.reveals.length-1];return `<p class="mute" style="text-align:center;margin-bottom:10px">${esc(REASON[t.endReason]||'')}</p><section class="reveal"><span class="lbl">${esc(SRCL[rv.src]||'')}${rv.no?` · ${rv.no}번 힌트`:''}</span><span class="w">${esc(rv.word)}</span><span class="s">${rv.score}%</span></section>`}
+function turnResult(t){const j=t.judges[t.judges.length-1];if(!j)return'진행 안 함';const w=winners(j);const m=mult(t);return w.length?`${j.stage}차에서 ${w.map(tn).join('·')} 정답 (+${m})`:`${t.judges.length}차까지 지킴 (출제 +${t.judges.reduce((a,x)=>a+x.stage,0)*m})`}
+function vBoard(title,sub,extra){const rk=ranking();return `<header style="text-align:center;margin-bottom:18px"><p class="kick">${sub}</p><h2 class="big">${title}</h2></header><div class="rank">${rk.map(x=>`<div class="rk"><span class="r">${x.rank}</span><span class="nm">${esc(tn(x.t))}</span><span class="s">${x.s}</span><span class="h ${x.home==='생활동'?'h-live':x.home==='감옥동'?'h-jail':'h-out'}">${x.home}</span></div>`).join('')}</div>${extra||''}`}
+function judgeCards(j,clickable){const w=winners(j);return `<div class="gcards">${j.res.map(r=>`<${clickable?`button class="gcard res ${r.correct?'yes':''}" data-flip="${r.team}"`:`div class="gcard res ${r.correct?'yes':''}"`}><b>${esc(tn(r.team))}</b>${r.answers.length?r.answers.map(a=>`<span class="ans ${r.correct&&w.length?'hit':''}">${esc(a)}</span>`).join(''):'<span class="ans mute">(답 없음)</span>'}<span class="badge">${r.correct?'정답':'오답'}${r.piece?' · 피스 사용':''}</span></${clickable?'button':'div'}>`).join('')}</div>`}
+function judgeBanner(j){const t=S.turn,w=winners(j),m=mult(t);return `<p class="banner ${w.length?'good':'bad'}">${w.length?`정답! ${w.map(x=>esc(tn(x))).join(' · ')} +${m}점`:`아무도 못 맞혔어요 — ${esc(tn(t.team))} +${j.stage*m}점`}</p>`}
+function hintTable(t){const hs=t.hints||[];return hs.length||t.reveals.length?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>차수</th><th>힌트</th><th>판정</th><th style="text-align:right">유사도</th></tr></thead><tbody>${hs.map(h=>`<tr><td>${h.stage}차</td><td><b>${esc(h.w)}</b>${h.ok?'':' <span class="mute">(무효)</span>'}${t.reveals.some(r=>r.src!=='near'&&r.word===h.w)?' <span style="color:var(--red)">공개</span>':''}</td><td class="mute">${esc(h.why)}</td><td class="n" style="color:${heat(h.s||0)}">${h.s==null?'-':h.s+'%'}</td></tr>`).join('')}${t.reveals.filter(r=>r.src==='near').map(r=>`<tr><td>${r.stage}차</td><td><b>${esc(r.word)}</b> <span style="color:var(--red)">가까운 단어 공개</span></td><td class="mute">95% 미달 페널티</td><td class="n" style="color:${heat(r.score)}">${r.score}%</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">기록된 힌트가 없어요.</p>'}
+
+/* ---------- 관리자 화면 ---------- */
+function vLogin(){if(FB())return `<section class="card join" style="max-width:460px;margin:30px auto"><div style="justify-self:center">${bot('')}</div><h2 style="text-align:center">선생님(관리자) 로그인</h2>${NET.user&&!NET.user.isAnonymous?`<p class="warn">${esc(NET.user.email||'')} 계정은 관리자가 아니에요. 관리자 계정(${esc(CONFIG.adminEmail)})으로 로그인해 주세요.</p>`:''}<button class="btn pri xl" data-act="glogin">구글 계정으로 로그인</button><p class="mute" style="font-size:14px">학생 이름·팀·기록은 이 관리자 계정으로만 볼 수 있어요.</p></section>`;return `<section class="card join" style="max-width:440px;margin:30px auto"><div style="justify-self:center">${bot('')}</div><h2 style="text-align:center">선생님(관리자) 로그인</h2>${ADMIN_HASH?'':'<p class="warn">아직 관리자 비밀번호가 설정되지 않았어요. 먼저 <a href="#setup">설정</a>을 해 주세요.</p>'}${NET&&NET.kind==='mock'&&!CONFIG.adminHash?'<p class="mute">체험 모드 비밀번호는 0000 이에요.</p>':''}<form id="loginf" class="sec"><input type="password" id="apw" placeholder="관리자 비밀번호" autocomplete="current-password"><button class="btn pri xl">들어가기</button></form></section>`}
+function vRoomPick(){return `<section class="card join" style="max-width:520px;margin:30px auto"><h2>게임 방</h2><p class="mute">새 방을 만들면 학생들이 입력할 PIN 4자리가 생겨요.</p><button class="btn pri xl" data-act="newRoom">새 방 만들기</button>${ADM.pin?`<button class="btn" data-act="reopen">PIN ${esc(ADM.pin)} 방 이어서 하기</button>`:''}<div class="row"><input id="opin" inputmode="numeric" maxlength="4" placeholder="다른 PIN 열기" style="max-width:180px"><button class="btn" data-act="openPin">열기</button></div><button class="btn" data-act="archive">지난 기록 보관함</button><button class="btn sm" data-act="logout">로그아웃</button></section>`}
+function vArchive(){const list=ui.archive;if(!list)return `<section class="stagecard">${bot()}<p class="stagelbl">기록을 불러오는 중…</p></section>`;const ids=Object.keys(list).sort((a,b)=>(list[b].at||0)-(list[a].at||0));return `<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>지난 기록 보관함</h2><button class="btn" data-act="archiveClose">← 돌아가기</button></div><p class="mute" style="margin-bottom:12px">선생님 계정으로만 볼 수 있어요. 턴이 끝날 때마다, 그리고 방을 닫을 때 자동으로 저장돼요.</p>${ids.length?ids.map(id=>{const a=list[id];const st=safeParse(a.state);if(!st)return'';const rk=withS(st,ranking);const pl=Object.values(a.players||{});const d=new Date(a.at||0);return `<section class="card sec" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><h3>${d.getMonth()+1}월 ${d.getDate()}일 ${pad2(d.getHours())}:${pad2(d.getMinutes())} · PIN ${esc(a.pin)}</h3><span class="mute">끝난 턴 ${(st.log||[]).length}개 · 학생 ${pl.length}명</span></div><p>${rk.map(x=>`${x.rank}위 ${esc(st.cfg.names[x.t])} ${x.s}점`).join(' · ')}</p><details><summary>참가 학생</summary><div class="roster" style="margin-top:8px">${st.cfg.names.slice(0,st.cfg.teams).map((nm,t)=>`<div><b>${esc(nm)}</b>${pl.filter(p=>p.t===t).map(p=>esc(p.n)).join(', ')||'-'}</div>`).join('')}</div></details><div class="row"><button class="btn sm" data-act="arLog" data-id="${esc(id)}">상세 기록 CSV</button><button class="btn sm" data-act="arScore" data-id="${esc(id)}">점수표 CSV</button>${ui.arDel===id?`<span class="warn">정말 지울까요?</span><button class="btn sm pri" data-act="arDelYes" data-id="${esc(id)}">삭제</button><button class="btn sm" data-act="arDel" data-id="">취소</button>`:`<button class="btn sm" data-act="arDel" data-id="${esc(id)}">삭제</button>`}</div></section>`}).join(''):'<p class="mute">아직 저장된 기록이 없어요.</p>'}`}
+function roster(){const n=S.cfg.teams;return `<div class="roster" id="roster">${[...Array(n).keys()].map(t=>{const ps=players(t);return `<div><b>${esc(tn(t))} · ${ps.length}명</b>${ps.map(esc).join(', ')||'<span class="mute">아직 없음</span>'}</div>`}).join('')}</div>`}
+function vSetup(){
+  const c=S.cfg,envs=envList(c),n=c.teams,drawn=S.order.length===n;
+  const cnt={};S.env.forEach(v=>{if(v!=null)cnt[v]=(cnt[v]||0)+1});
+  const envSel=t=>`<select data-env="${t}" aria-label="${esc(tn(t))} 봉투"><option value="">봉투 미정</option>${envs.map((_,i)=>`<option value="${i}" ${S.env[t]===i?'selected':''}>봉투 ${i+1}</option>`).join('')}</select>`;
+  const url=location.href.split('#')[0];
+  const dictCover=envs.flat().filter(w=>DICT[w]).length;
+  return `<div class="grid2" style="margin-bottom:16px;align-items:center"><div><p class="kick">진행판 · 게임 준비</p><h2>학생들은 접속 주소에서 PIN을 입력해요</h2><p class="mute" style="margin-top:6px;word-break:break-all">${esc(url)}</p></div><div class="pinbox"><span class="mute">PIN</span><span class="pin">${esc(S.pin)}</span></div></div>
+<section class="card sec" style="margin-bottom:16px"><h3>접속한 학생</h3>${roster()}</section>
+<div class="grid2">
+<section class="card sec"><h3>팀</h3><div class="fields"><label><span>팀 수</span><select data-cfg="teams">${[3,4,5,6,7,8].map(v=>`<option ${v===n?'selected':''}>${v}</option>`).join('')}</select></label></div><div class="tnames">${c.names.map((nm,i)=>`<label class="tname"><span>${i+1}</span><input data-name="${i}" value="${esc(nm)}" maxlength="12" aria-label="${i+1}번 팀 이름"></label>`).join('')}</div><p class="mute" style="font-size:14px">팀 이름은 학생 화면에도 그대로 보여요.</p></section>
+<section class="card sec"><h3>규칙</h3><div class="row"><button class="btn sm" data-act="preset" data-p="class">수업용 (2분 · 1분)</button><button class="btn sm" data-act="preset" data-p="show">방송 원본 (15분 · 5분)</button></div><div class="fields">
+<label><span>힌트 제시 시간(분)</span><input type="number" min="0.5" max="30" step="0.5" data-cfg="hintSec" value="${c.hintSec/60}"></label>
+<label><span>정답 작성 시간(분)</span><input type="number" min="0.5" max="10" step="0.5" data-cfg="guessSec" value="${c.guessSec/60}"></label>
+<label><span>차수당 최대 힌트</span><input type="number" min="1" max="10" data-cfg="maxHints" value="${c.maxHints}"></label>
+<label><span>즉시 종료 기준(%)</span><input type="number" min="80" max="99" data-cfg="th" value="${c.th}"></label>
+<label><span>라운드 수</span><select data-cfg="rounds"><option value="2" ${c.rounds===2?'selected':''}>2라운드 (방송)</option><option value="1" ${c.rounds===1?'selected':''}>1라운드</option></select></label>
+<label><span>팀별 시작 피스</span><input type="number" min="0" max="10" data-cfg="pieces" value="${c.pieces}"></label>
+<label style="grid-column:1/-1"><span>95% 미달 때 공개할 단어</span><select data-cfg="reveal"><option value="near" ${c.reveal!=='best'?'selected':''}>히든 워드와 가장 가까운 단어 (기본)</option><option value="best" ${c.reveal==='best'?'selected':''}>출제 팀 힌트 중 유사도가 가장 높은 단어</option></select></label>
+<label class="chk"><input type="checkbox" data-cfg="double" ${c.double?'checked':''}> 2라운드 점수 2배</label></div></section>
+<section class="card sec"><h3>봉투</h3><div class="fields"><label style="grid-column:1/-1"><span>단어 세트</span><select data-cfg="set">${Object.entries(SETS).map(([k,v])=>`<option value="${k}" ${c.set===k?'selected':''}>${esc(v.name)}</option>`).join('')}<option value="custom" ${c.set==='custom'?'selected':''}>직접 입력</option></select></label></div>
+<p class="mute">봉투 ${envs.length}개 · 팀 ${n}개 ${envs.length<n?'<span class="warn">— 봉투가 모자라요</span>':''} · 단어 사전에 있는 봉투 단어 ${dictCover}/${envs.flat().length}개</p>
+<details><summary>봉투 단어 보기·편집 (학생에게 보이지 않게)</summary>${c.set==='custom'?`<p class="mute" style="margin:8px 0">한 줄에 봉투 하나, 단어는 쉼표로 구분. 사전에 없는 단어는 Gemini 키나 선생님 판정으로 점수를 매겨요.</p><textarea data-cfg="custom" placeholder="우비, 화가, 공항, 수영, 대기">${esc(c.custom)}</textarea>`:''}<div class="envs">${envs.map((e,i)=>`<div><b>봉투 ${i+1}</b>${e.map(esc).join(' · ')}</div>`).join('')}</div></details>
+<div class="row"><button class="btn sm" data-act="dlEnv">봉투 카드 내려받기 (출력용)</button></div></section>
+<section class="card sec"><h3>출제 순서 · 봉투 배정</h3><div class="row"><button class="btn" data-act="draw">출제 순서 추첨</button><button class="btn" data-act="envRand" ${drawn?'':'disabled'}>봉투 무작위 배정</button></div><div class="drawbox" id="drawBox">${drawn?'':'<span class="mute" style="font-size:16px">추첨하지 않으면 시작할 때 무작위로 정해요.</span>'}</div>
+${drawn?`<ol class="order">${S.order.map((t,i)=>`<li class="${S.env[t]!=null&&cnt[S.env[t]]>1?'dup':''}"><i>${i+1}</i><b>${esc(tn(t))}</b>${envSel(t)}</li>`).join('')}</ol>`:''}</section></div>
+<section class="card sec" style="margin-top:16px"><h3>유사도 판정</h3><p class="mute">봉투 단어는 내장 단어 사전으로 바로 판정돼요. 사전에 없는 힌트는 ${gemKey()?'Gemini가 판정하고, 실패하면 ':''}선생님이 '관리자 정보'에서 점수를 줘요.</p><details><summary>Gemini 키 연결 (선택 · 이 기기에만 저장)</summary><div class="fields" style="margin-top:10px"><label><span>Gemini API 키</span><input type="password" id="gk" value="${esc(gemKey())}" autocomplete="off"></label><label><span>모델</span><input id="gm" value="${esc(gemModel())}"></label></div><div class="row" style="margin-top:8px"><button class="btn sm" data-act="gemSave">저장</button><button class="btn sm" data-act="gemTest">테스트</button><span class="mute" id="gemMsg"></span></div><p class="mute" style="font-size:14px;margin-top:6px">aistudio.google.com 에서 무료 키를 받을 수 있어요.</p></details></section>
+<div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn pri xl" data-act="start">게임 시작</button></div>`;
+}
+function menu(){
+  const sc=scores(),pc=pieces();let p='';
+  if(ui.menu==='adj')p=`<div class="adj">${S.order.map(t=>`<div><span>${esc(tn(t))}</span>점수 <button class="btn sm" data-act="adj" data-t="${t}" data-p="-1">−</button><b>${sc[t]}</b><button class="btn sm" data-act="adj" data-t="${t}" data-p="1">+</button> 피스 <button class="btn sm" data-act="padj" data-t="${t}" data-p="-1">−</button><b>${pc[t]}</b><button class="btn sm" data-act="padj" data-t="${t}" data-p="1">+</button></div>`).join('')}</div>`;
+  if(ui.menu==='log')p=`<div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="dlLog">상세 기록 CSV</button><button class="btn sm" data-act="dlScore">점수표 CSV</button></div>${(S.log||[]).length?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>라운드</th><th>출제</th><th>히든 워드</th><th>공개 단어</th><th>결과</th></tr></thead><tbody>${S.log.map(t=>`<tr><td>${t.round}</td><td>${esc(tn(t.team))}</td><td><b>${esc(t.hidden)}</b></td><td>${t.reveals.map(r=>esc(r.word)+' '+r.score+'%').join(', ')}</td><td>${esc(turnResult(t))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">끝난 턴이 아직 없어요.</p>'}`;
+  if(ui.menu==='people')p=roster();
+  if(ui.menu==='close')p=`<div class="row"><span class="warn">방을 닫으면 학생들이 더 이상 들어올 수 없고, 지금까지 기록은 보관함에 저장돼요.</span><button class="btn pri sm" data-act="closeYes">방 닫기</button><button class="btn sm" data-act="menu" data-m="">취소</button></div>`;
+  if(ui.menu==='new')p=`<div class="row"><span class="warn">지금 게임을 끝내고 처음부터 할까요? 기록은 사라져요.</span><button class="btn pri sm" data-act="newYes">새 게임</button><button class="btn sm" data-act="menu" data-m="">취소</button></div>`;
+  const b=(m,l)=>`<button class="btn sm" data-act="menu" data-m="${m}" ${ui.menu===m?'style="background:var(--yel)"':''}>${l}</button>`;
+  return `<div class="menu"><span class="pill alt">PIN ${esc(S.pin)}</span>${b('people','접속 학생')}${b('adj','점수·피스 조정')}${b('log','기록')}<button class="btn sm" data-act="secret" ${ui.secret?'style="background:var(--red2)"':''}>관리자 정보 ${ui.secret?'숨기기':'보기'}</button><a class="btn sm" href="#monitor">모니터 화면</a><button class="btn sm" data-act="sound">소리 ${ui.sound?'끄기':'켜기'}</button>${b('new','새 게임')}${b('close','방 닫기')}</div><div class="panel">${p}</div>${ui.secret?'<div id="secretBox"></div>':''}`;
+}
+function secretInner(){
+  if(!S)return'';const t=S.turn;const hs=t?hintList():[];const pend=hs.filter(h=>!h.scored);
+  const btns=id=>`<span class="ms">${[30,50,65,75,85,90,96].map(v=>`<button class="btn sm" data-act="ms" data-id="${esc(id)}" data-s="${v}">${v}</button>`).join('')}<button class="btn sm" data-act="ms" data-id="${esc(id)}" data-s="x">무효</button></span>`;
+  let o=`<h3>관리자 정보 (학생에게 보이지 않게)</h3>`;
+  if(!t||!ACTIVE.concat('turnEnd').includes(S.phase))return o+'<p class="mute">진행 중인 턴이 없어요.</p>'+roster();
+  o+=`<p>${esc(tn(t.team))} 히든 워드: <b style="font-size:22px">${esc(hiddenW()||'고르는 중…')}</b></p>`;
+  if(pend.length)o+=`<div class="card" style="background:var(--yel)"><b>판정 대기 ${pend.length}개</b>${pend.map(h=>`<div class="row" style="margin-top:8px"><b style="font-size:20px">${esc(h.w)}</b><span class="mute">${h.st}차 · ${esc(h.by)}</span>${inflight.has(h.id)?'<span class="mute">자동 판정 중…</span>':btns(h.id)}</div>`).join('')}</div>`;
+  o+=hs.length?`<ul class="hlist">${hs.slice().reverse().map(h=>`<li class="${h.scored&&!h.ok?'x':''}"><span class="st">${h.st}차</span><span class="hw">${esc(h.w)}<span class="why">${esc(h.by)} · ${h.scored?esc(h.why):'판정 대기'}</span></span><span class="hs" style="color:${heat(h.s||0)}">${h.scored?h.s+'%':'…'}</span></li>`).join('')}</ul>`:'<p class="mute">아직 힌트가 없어요.</p>';
+  if(S.phase==='guess'){const a=R.ans||{};o+=`<h3>제출된 답</h3><div class="roster">${S.order.filter(x=>x!==t.team).map(x=>{const v=a['t'+x];return `<div><b>${esc(tn(x))}</b>${v?esc(v.a1)+(v.a2?' / '+esc(v.a2)+' (피스)':'')+` <span class="mute">· ${esc(v.by)}</span>`:'<span class="mute">아직 없음</span>'}</div>`}).join('')}</div>`}
+  return o;
+}
+function vReady(){const t=S.turn,st=S.stage,m=mult(t),ps=players(t.team);return hbar(false)+`<section class="stagecard">${bot()}<p class="kick">${S.round}라운드 · ${st}차 힌트 제시</p><h2 class="big">${esc(tn(t.team))} 출제</h2><p class="stagelbl">아무도 못 맞히면 출제 팀 +${st*m}점 · 맞힌 팀은 +${m}점</p><p class="mute">${ps.length?esc(ps.join(', '))+' — 각자 기기에서 히든 워드를 골라요':'이 팀에 접속한 학생이 없어요!'}</p><p id="boothStat" class="bstat"></p><button class="btn pri xl" data-act="startHint" id="startHint">힌트 제시 시작 · ${fmtMin(S.cfg.hintSec)}</button></section>${clues(t)}${prevScores(t,st)}`+strip()+menu()}
+function vHint(){const t=S.turn;return hbar(true)+`<div class="hintgrid">${slots()}<aside class="side"><div class="stat"><small>제시된 힌트</small><b id="hcount">0 / ${S.cfg.maxHints}</b></div><div class="stat"><small>최고 유사도</small><b id="hbest">--</b></div><p class="mute" id="pendNote" style="font-size:15px"></p><p class="mute" style="font-size:15px">힌트 단어는 가려지고 유사도만 공개돼요. ${S.cfg.th}%를 넘는 힌트가 나오면 즉시 끝나요.</p>${clues(t)}${prevScores(t,S.stage)}<button class="btn sm" data-act="forceEnd">힌트 제시 끝내기</button></aside></div>`+strip()+menu()}
+function vRevealing(){return hbar(false)+`<section class="stagecard"><div class="spin">${bot()}</div><h2>${S.cfg.th}%를 넘는 힌트가 없었어요</h2><p class="stagelbl">히든 워드와 가장 가까운 단어를 고르는 중…</p>${ui.ending?'':'<button class="btn" data-act="retryReveal">다시 시도</button>'}</section>`+strip()}
+function vReveal(){const t=S.turn,scs=(t.stageScores['s'+S.stage]||[]);return hbar(false)+revealCard()+`<p class="prev" style="text-align:center;margin-top:12px"><b>${S.stage}차 유사도</b>${scs.join(' · ')||'힌트 없음'}</p>${t.reveals.length>1?clues({reveals:t.reveals.slice(0,-1)}):''}<div class="row" style="justify-content:center;margin-top:18px"><button class="btn pri xl" data-act="startGuess">정답 작성 시작 · ${fmtMin(S.cfg.guessSec)}</button></div>`+strip()+menu()}
+function vGuess(){const t=S.turn;return hbar(true)+clues(t)+`<p class="stagelbl" style="text-align:center;margin-bottom:14px">각 팀이 기기에서 답을 내는 중이에요</p><div class="gcards">${S.order.filter(x=>x!==t.team).map(x=>`<div class="gcard"><b>${esc(tn(x))}</b><span class="substat" id="sub${x}">작성 중…</span></div>`).join('')}</div><div class="row" style="justify-content:center;margin-top:18px"><button class="btn pri xl" data-act="judge">동시 공개</button></div>`+strip()+menu()}
+function vJudge(){const t=S.turn,j=t.judges[t.judges.length-1],w=winners(j);const next=w.length||j.stage>=3;return hbar(false)+judgeBanner(j)+judgeCards(j,true)+`<p class="mute" style="text-align:center;margin-top:10px;font-size:14px">표기 차이 등으로 판정을 바꾸려면 팀 카드를 누르세요.</p><div class="row" style="justify-content:center;margin-top:16px">${next?'<button class="btn pri xl" data-act="endTurn">히든 워드 공개</button>':`<button class="btn pri xl" data-act="nextStage">${j.stage+1}차 힌트 제시로</button>`}</div>`+strip()+menu()}
+function vTurnEnd(){const t=S.turn;return `<div class="hbar"><div class="hinfo"><span class="pill">${S.round}라운드</span><span>출제 <b>${esc(tn(t.team))}</b></span></div></div><section class="reveal"><span class="lbl">${esc(tn(t.team))}의 히든 워드</span><span class="w">${esc(t.hidden)}</span><span class="stagelbl">${esc(turnResult(t))}</span></section><section class="card" style="margin-top:16px"><h3 style="margin-bottom:8px">출제 팀이 낸 힌트</h3>${hintTable(t)}</section><div class="row" style="justify-content:center;margin-top:18px"><button class="btn pri xl" data-act="nextTurn">${S.ti+1<S.order.length?'다음 출제 팀':'라운드 결과'}</button></div>`+strip()+menu()}
+function vAdmin(){
+  if(!NET)return vNoNet(true);if(FB()&&!NET.authReady)return `<section class="stagecard">${bot()}<p class="stagelbl">로그인 확인 중…</p></section>`;if(!isAdmin())return vLogin();if(ui.view==='archive')return vArchive();if(!ADM.pin||!S)return vRoomPick();
+  if(S.phase==='setup')return vSetup();
+  if(!S.turn&&ACTIVE.concat('turnEnd').includes(S.phase))return vSetup();
+  return({ready:vReady,hint:vHint,revealing:vRevealing,reveal:vReveal,guess:vGuess,judge:vJudge,turnEnd:vTurnEnd,roundEnd:()=>vBoard('1라운드 종료','중간 순위',`<p class="stagelbl" style="text-align:center;margin-top:18px">2라운드는 모든 승점이 2배예요. 남은 단어 4개 중 새 히든 워드를 골라요.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri xl" data-act="round2">2라운드 시작</button></div>`)+menu(),final:()=>vBoard('최종 결과','게임 종료','<p class="mute" style="text-align:center;margin-top:12px">방송 기준: 1·2위 생활동, 3~5위 감옥동, 최하위 탈락</p>')+menu()}[S.phase]||vSetup)();
+}
+function vMonitor(){if(!NET)return vNoNet(true);if(FB()&&!NET.authReady)return'';if(!isAdmin())return vLogin();if(!ADM.pin||!S)return vRoomPick();return `<section class="secretp" id="secretMon"></section><p class="mute" style="margin-top:10px">이 화면은 선생님 휴대폰이나 노트북 화면에 띄워 두세요. 판정 대기 힌트에 점수를 줄 수 있어요. 자동 판정은 진행판 화면이 열려 있어야 돌아가요.</p>`}
+
+/* ---------- 학생 화면 ---------- */
+function vNoNet(adm){return `<section class="card sec" style="max-width:720px;margin:20px auto">${netLine()}<h2>아직 서버 설정이 안 된 파일이에요</h2><p>선생님이 <a href="#setup">설정</a>에서 Firebase 정보를 넣고 '설정된 파일'을 만들어 올리면 학생들이 접속할 수 있어요.</p><div class="row"><a class="btn pri" href="#setup">설정하러 가기</a><button class="btn" data-act="mockOn">체험 모드로 먼저 해 보기</button></div><p class="mute" style="font-size:14px">체험 모드는 이 컴퓨터의 여러 브라우저 창끼리만 연결돼요(관리자 비밀번호 0000).</p></section>`}
+function vJoin(){
+  if(!NET)return vNoNet(false);
+  const j=ui.join;
+  if(!j.pin)return netLine()+`<header class="hero">${bot()}<p class="kick">메인 매치</p><h1 class="title">히든 <b>워드</b></h1><p class="sub">HIDDEN WORD</p></header><form id="pinf" class="join card"><h2 style="text-align:center">PIN 번호를 입력하세요</h2><input id="jpin" class="pinin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"><button class="btn pri xl">입장</button></form>`;
+  const cfg=j.cfg||DEF();
+  return netLine()+`<form id="namef" class="join card"><p class="kick">PIN ${esc(j.pin)}</p><h2>이름과 팀을 골라요</h2><input id="jname" maxlength="10" placeholder="이름 또는 닉네임" autocomplete="off"><div class="tpick">${cfg.names.slice(0,cfg.teams).map((nm,i)=>`<button type="button" data-team="${i}" class="${j.team===i?'on':''}">${esc(nm)}</button>`).join('')}</div><button class="btn pri xl">참가하기</button><button type="button" class="btn sm" data-act="joinBack">PIN 다시 입력</button></form>`;
+}
+function mebar(){return `<div class="mebar"><span>PIN ${esc(me.pin)} · <b style="color:var(--red)">${esc(S?tn(me.team):'')}</b> · ${esc(me.name)}</span><button class="btn sm" data-act="leave">나가기</button></div>`}
+function vStudent(){
+  if(!NET)return vNoNet(false);if(FB()&&!NET.user)return netLine()+`<section class="stagecard">${bot()}<p class="stagelbl">연결하는 중…</p></section>`;if(!me)return vJoin();
+  if(!S)return netLine()+mebar()+`<section class="stagecard">${bot()}<p class="stagelbl">방 정보를 불러오는 중… (방이 없어졌다면 나가기를 눌러 다시 들어와 주세요)</p></section>`;
+  const head=netLine()+mebar();const ph=S.phase,t=S.turn;
+  const wait=m=>head+`<section class="stagecard">${bot()}<p class="stagelbl">${m}</p></section>`;
+  if(ph==='setup')return wait(`${esc(tn(me.team))}으로 참가했어요! 선생님이 게임을 시작하면 바로 시작돼요.`);
+  if(ph==='roundEnd')return head+vBoard('1라운드 종료','중간 순위','')+'<p class="stagelbl" style="text-align:center;margin-top:14px">곧 2라운드! 점수 2배예요.</p>';
+  if(ph==='final')return head+vBoard('최종 결과','게임 종료','');
+  if(!t)return wait('잠시 기다려 주세요.');
+  const setter=t.team===me.team,m=mult(t);
+  const top=`<div class="hbar"><div class="hinfo"><span class="pill">${S.round}R · ${S.stage}차</span><span>출제 <b>${esc(tn(t.team))}</b></span></div>${ph==='hint'||ph==='guess'?'<div class="timer" id="timer">--:--</div>':''}</div>`;
+  if(ph==='turnEnd')return head+`<section class="reveal"><span class="lbl">${esc(tn(t.team))}의 히든 워드</span><span class="w">${esc(t.hidden)}</span><span class="stagelbl">${esc(turnResult(t))}</span></section><section class="card" style="margin-top:14px"><h3>출제 팀이 낸 힌트</h3>${hintTable(t)}</section>`+strip();
+  if(setter){
+    const hw=hiddenW();
+    if(!hw&&ph==='ready'&&S.stage===1){if(ui.pickKey!==t.key){ui.pickKey=t.key;ui.pick=''}const w=(S.envs&&S.envs[S.env[me.team]])||[];const used=(S.log||[]).filter(x=>x.team===me.team).map(x=>x.hidden);return head+top+`<section class="card sec"><p class="kick">우리 팀 출제 차례!</p><h2>${S.round}라운드 히든 워드를 골라요</h2><p class="mute">팀원과 상의해서 하나를 고르세요. 먼저 결정한 사람의 선택이 적용돼요. 다른 팀이 화면을 보지 않게!</p><div class="words">${w.map(x=>`<button class="wbtn ${ui.pick===x?'on':''}" data-pick="${esc(x)}" ${used.includes(x)?'disabled':''}>${esc(x)}</button>`).join('')}</div><button class="btn pri xl" data-act="lock" ${ui.pick?'':'disabled'}>이 단어로 결정</button></section><section class="card"><h3>출제 전략</h3><p class="mute" style="margin-top:6px">힌트 단어는 다른 팀에게 가려지고 유사도만 보여요. ${S.cfg.th}% 이상 힌트가 나오면 그 단어가 공개되고 바로 끝나요. 끝까지 ${S.cfg.th}%를 못 넘기면 ${S.cfg.reveal==='best'?'낸 힌트 중 가장 높은 단어가 공개돼요':'히든 워드와 가장 가까운 단어가 대신 공개돼요(엄청 쉬운 단서!)'}.</p></section>`}
+    const secret=`<div class="secret"><div><p class="mute" style="font-size:14px">우리 팀 히든 워드</p><span class="w">${esc(hw||'?')}</span></div><span class="mute">아무도 못 맞히면 +${S.stage*m}점</span></div>`;
+    const done=(R.done||{})['s'+S.stage];
+    let body;
+    if(ph==='hint'&&!done)body=`<form id="bform" class="hform" autocomplete="off"><input id="bin" maxlength="12" placeholder="힌트 단어 (한글 명사)"><button class="btn pri xl" id="bsend">제시</button></form><div class="row" style="justify-content:space-between"><span class="mute" id="bcount"></span><button class="btn sm" data-act="stop">힌트 제시 끝내기</button></div>`;
+    else if(ph==='ready')body=`<section class="stagecard" style="padding:22px"><p class="stagelbl">선생님이 '힌트 제시 시작'을 누르면 입력할 수 있어요</p></section>`;
+    else if(ph==='hint')body=`<section class="stagecard" style="padding:22px"><p class="stagelbl">${esc(REASON[done]||'')}</p></section>`;
+    else if(ph==='revealing'||ph==='reveal')body=ph==='reveal'?revealCard():`<section class="stagecard" style="padding:22px"><p class="stagelbl">공개할 단어를 고르는 중…</p></section>`;
+    else if(ph==='guess')body=`<section class="stagecard" style="padding:22px">${bot()}<p class="stagelbl">다른 팀들이 답을 쓰는 중… 두근두근</p></section>`;
+    else body=judgeBanner(t.judges[t.judges.length-1]);
+    return head+top+secret+clues(t)+body+`<p class="msg" id="bmsg"></p><ul class="hlist" id="bhints"></ul>`+strip();
+  }
+  if(ph==='ready')return head+top+`<section class="stagecard">${bot()}<p class="stagelbl">${esc(tn(t.team))}이(가) 히든 워드를 정하는 중…</p><p class="mute">곧 힌트 유사도가 하나씩 공개돼요.</p></section>`+clues(t)+strip();
+  if(ph==='hint')return head+top+clues(t)+slots()+strip();
+  if(ph==='revealing')return head+top+`<section class="stagecard"><div class="spin">${bot()}</div><p class="stagelbl">공개할 단어를 고르는 중…</p></section>`+strip();
+  if(ph==='reveal')return head+top+revealCard()+clues({reveals:t.reveals.slice(0,-1)})+strip();
+  if(ph==='guess'){const pc=pieces()[me.team];const can=pc>0&&!pieceUsedThisTurn(me.team);return head+top+clues(t)+`<form id="gform" class="card sec"><h2>우리 팀 정답은?</h2><p class="mute">팀원과 상의해서 한 명이 내면 돼요. 마지막에 낸 답이 우리 팀 답이에요.</p><input id="ga1" maxlength="12" placeholder="히든 워드" autocomplete="off" style="font:26px Jua;min-height:62px"><label class="chk"><input type="checkbox" id="gpc" ${can?'':'disabled'}> 피스 써서 답 하나 더 (남은 피스 ${pc})</label><input id="ga2" maxlength="12" placeholder="추가 정답" autocomplete="off" hidden><button class="btn pri xl">제출</button><p class="substat" id="gstat"></p></form>`+strip()}
+  if(ph==='judge'){const j=t.judges[t.judges.length-1];const mine=j.res.find(r=>r.team===me.team);return head+top+judgeBanner(j)+(mine?`<section class="stagecard" style="padding:22px;background:${mine.correct?'var(--mint)':'#fff'}"><p class="stagelbl">우리 팀 답: <b>${esc(mine.answers.join(' / ')||'(없음)')}</b> — ${mine.correct?'정답! 🎉':'아쉬워요'}</p></section>`:'')+judgeCards(j,false)+strip()}
+  return wait('잠시 기다려 주세요.');
+}
+function vRules(){return `<section class="card rules"><p class="kick">방송 규칙 · 데블스 플랜: 데드 어게인 5일차 메인 매치</p><h2>히든 워드</h2><ol>
+<li>자신의 히든 워드는 숨기고 상대의 히든 워드는 맞히는 게임. 2라운드, 라운드마다 모든 팀이 한 번씩 출제. 순서는 추첨.</li>
+<li>고유명사가 아닌 명사 5개가 든 봉투에서 1라운드 히든 워드 1개, 2라운드엔 남은 4개 중 1개를 골라요.</li>
+<li>출제 팀은 한글 명사로 힌트를 내요. 힌트 단어는 가려지고 유사도만 공개. 차수마다 최대 10개.</li>
+<li>95%를 넘는 힌트가 나오면 즉시 끝나고 그 단어가 공개돼요. 끝까지 못 넘기면 히든 워드와 가장 가까운 단어가 공개돼요.</li>
+<li>나머지 팀은 답을 동시에 공개. 피스 1개로 답 하나 추가(한 히든 워드에 1개).</li>
+<li>맞힌 팀 +1, 그 턴 끝. 아무도 못 맞히면 출제 팀이 1차 +1, 2차 +2, 3차 +3 (최대 3번).</li>
+<li>2라운드는 점수 2배. 1·2위 생활동, 3~5위 감옥동, 최하위 탈락.</li></ol></section>
+<section class="card rules" style="margin-top:14px"><h2>이 앱에서 정한 것</h2><ol>
+<li>유사도는 내장 단어 사전(봉투 단어마다 미리 매긴 점수)으로 판정해요. 사전에 없는 단어는 Gemini 키가 있으면 AI가, 없으면 선생님이 점수를 줘요.</li>
+<li>금지 힌트: 히든 워드 자체·포함한 단어·이미 나온 단어. 판정이 끝나야 다음 힌트를 낼 수 있어요.</li>
+<li>정답은 팀마다 기기 한 대로 내도 되고, 여러 명이 내면 마지막 답이 팀 답이에요.</li></ol></section>`}
+const RULES=e=>{const A=`auth != null && auth.token.email == '${e}' && auth.token.email_verified == true`,P=`root.child('rooms').child($pin).child('players').child(auth.uid)`,PL=`auth != null && ${P}.exists()`,SE=`auth != null && ${P}.child('tk').val() == root.child('rooms').child($pin).child('setterK').val()`,TM=`auth != null && ${P}.child('tk').val() == $t`;return JSON.stringify({rules:{archive:{'.read':A,'.write':A},rooms:{$pin:{'.read':A,'.write':A,join:{'.read':'auth != null'},setterK:{'.read':'auth != null'},state:{'.read':PL},players:{$uid:{'.read':'auth != null && auth.uid == $uid','.write':`auth != null && auth.uid == $uid && root.child('rooms').child($pin).child('join').child('open').val() == true`}},hidden:{$tk:{'.read':SE,'.write':SE+' && !data.exists()'}},hints:{$tk:{'.read':SE,$id:{'.write':SE+' && !data.exists()'}}},scores:{'.read':PL},done:{'.read':PL,$tk:{$s:{'.write':SE+' && !data.exists()'}}},ans:{$k:{$t:{'.read':TM,'.write':TM}}}}}}},null,2)};
+function vSetupWizard(){setTimeout(()=>{const r=$('#rulesTxt');if(r)r.textContent=RULES('관리자이메일@gmail.com')},0);return `<section class="card sec" style="max-width:860px;margin:0 auto"><p class="kick">선생님용 · 처음 한 번만</p><h2>서버 연결 설정</h2>${CONFIG.firebase?'<p class="bstat ok">이 파일은 이미 설정돼 있어요. 다시 만들려면 아래를 새로 채우세요.</p>':''}
+<ol class="steps"><li><a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase 콘솔</a>에 구글 계정으로 들어가 <b>프로젝트 만들기</b> (이름 아무거나, 애널리틱스는 꺼도 돼요).</li>
+<li>왼쪽 메뉴 <b>빌드 → Realtime Database → 데이터베이스 만들기</b> → 위치는 싱가포르(asia-southeast1) → <b>테스트 모드로 시작</b>.</li>
+<li>프로젝트 개요 옆 톱니바퀴 → <b>프로젝트 설정 → 내 앱</b>에서 웹(<code>&lt;/&gt;</code>) 앱 추가 → 나오는 <code>const firebaseConfig = {…}</code> 부분을 통째로 복사.</li>
+<li><b>빌드 → Authentication → 시작하기</b>에서 <b>익명</b>과 <b>Google</b> 로그인을 사용 설정하고, 설정 → 승인된 도메인에 게임을 올릴 주소(예: 아이디.github.io)를 추가.</li><li>Realtime Database → 규칙에 아래 '보안 규칙'을 붙여 넣고 게시.</li><li>아래 칸에 붙여 넣고, 관리자 구글 이메일을 넣은 뒤 <b>설정된 파일 만들기</b>.</li>
+<li>받은 파일을 <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">Netlify Drop</a> 화면에 끌어다 놓으면 주소가 생겨요. 그 주소를 학생들에게 알려 주세요.</li></ol>
+<label><span class="mute">firebaseConfig 붙여넣기</span><textarea id="fbc" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", databaseURL: "https://...firebasedatabase.app", projectId: "...", ... };'></textarea></label>
+<label><span class="mute">관리자 구글 이메일 (이 계정으로 로그인해야 진행판과 기록을 볼 수 있어요)</span><input id="apw2" type="email" autocomplete="email" placeholder="example@gmail.com"></label>
+<details><summary>보안 규칙 (Realtime Database → 규칙에 붙여 넣기)</summary><pre style="white-space:pre-wrap;font-size:12px" id="rulesTxt"></pre></details>
+<div class="row"><button class="btn pri xl" data-act="buildFile">설정된 파일 만들기</button><button class="btn" data-act="mockOn">체험 모드로 먼저 해 보기</button></div><p class="msg" id="wizMsg"></p>
+<p class="mute" style="font-size:14px">테스트 모드 데이터베이스는 30일 뒤 잠겨요. 계속 쓰려면 Realtime Database → 규칙에서 날짜를 늘려 주세요. 학생이 개발자 도구로 데이터를 들여다볼 수는 있으니, 수업 놀이용으로 써 주세요.</p></section>`}
+
+/* ---------- 그리기 ---------- */
+function studentKey(){
+  if(!NET)return'nonet';if(FB()&&!NET.user)return'auth';if(!me)return'join|'+(ui.join.pin||'')+'|'+ui.join.team;if(!S)return'nos';
+  const t=S.turn,ph=S.phase;const setter=t&&t.team===me.team;
+  const k=[ph,t?t.key:'',S.stage,setter,hiddenW()?1:0,ui.pick,(R.done||{})['s'+S.stage]||'',S.ts];
+  if(ph==='guess'||(ph==='hint'&&setter))k.pop();
+  return k.join('|');
+}
+function adminKey(){if(!NET)return'nonet';if(FB()&&!NET.authReady)return'authwait';if(!isAdmin())return'login|'+(NET.user?NET.user.uid:'');if(ui.view==='archive')return'ar|'+(ui.archive?Object.keys(ui.archive).length:'-')+'|'+ui.arDel;if(!ADM.pin||!S)return'room|'+ADM.pin;if(S.phase==='setup')return'setup|'+ui.rev+'|'+S.gid+'|'+S.order.join()+'|'+S.pin;return[S.phase,S.turn?S.turn.key:'',S.stage,ui.menu,ui.sound,ui.secret,S.phase==='guess'?'':S.ts,ui.ending].join('|')}
+function render(){
+  const r=['admin','monitor','rules','setup'].includes(ui.route)?ui.route:'';
+  const key=r+'|'+(r==='admin'?adminKey():r==='monitor'?'m'+adminKey():r===''?studentKey():'');
+  if(key!==ui.key){ui.key=key;const body=r==='admin'?vAdmin():r==='monitor'?vMonitor():r==='rules'?vRules():r==='setup'?vSetupWizard():vStudent();app.innerHTML=nav(r)+body+'<p class="foot">수업용 팬메이드 재현 · 방송 화면·로고는 쓰지 않았어요</p>';ui.seenKey='';const f=$('#bin')||$('#jpin');if(f&&r==='')f.focus()}
+  patch(r);
+}
+function patch(r){
+  if(S&&S.turn){
+    if(r==='admin'&&S.phase==='ready'){const el=$('#boothStat'),b=$('#startHint');if(el){const ok=!!hiddenW();el.className='bstat'+(ok?' ok':'');el.textContent=ok?'히든 워드 결정 완료!':'출제 팀이 히든 워드를 고르는 중…';if(b)b.disabled=!ok}}
+    if((r==='admin'||r==='')&&S.phase==='hint')patchSlots();
+    if(r==='admin'&&S.phase==='hint'){const n=$('#pendNote');if(n){const p=hintList().filter(h=>!h.scored).length;n.textContent=p?`판정 대기 중인 힌트 ${p}개${waiting.size?' — 관리자 정보에서 점수를 주세요':''}`:''}}
+    if(r==='admin'&&S.phase==='guess'){const a=R.ans||{};for(const x of S.order){const el=$('#sub'+x);if(el){const v=a['t'+x];el.textContent=v?'제출 완료 ✓':'작성 중…';el.className='substat'+(v?' ok':'')}}}
+  }
+  if(r==='')patchStudent();
+  if(r==='admin'&&ui.secret){const b=$('#secretBox');if(b){b.className='secretp';b.innerHTML=secretInner()}}
+  if(r==='monitor'){const b=$('#secretMon');if(b)b.innerHTML=secretInner()}
+  if(r==='admin'&&S&&S.phase==='setup'){const ro=$('#roster');if(ro)ro.outerHTML=roster()}
+  patchTimers();
+}
+function patchSlots(){
+  const hs=scoreList(S.stage),th=S.cfg.th,sk=S.turn.key+'|'+S.stage;
+  if(ui.seenKey!==sk){ui.seenKey=sk;ui.seenN=hs.length}
+  for(let i=0;i<S.cfg.maxHints;i++){const el=$('#sl'+i);if(!el)continue;const h=hs[i];if(!h){el.className='slot empty';el.style.color='';continue}const fresh=i>=ui.seenN;el.className='slot on'+(h.s>=th?' hot':'')+(fresh?' new':'');el.style.color=heat(h.s);el.querySelector('.pct').textContent=h.s+'%';el.querySelector('.bar').style.width=h.s+'%';el.querySelector('.mask').textContent=h.s>=th?'STOP!':'? ? ? ?'}
+  if(hs.length>ui.seenN){hs[hs.length-1].s>=th?sfx.hot():sfx.score();ui.seenN=hs.length}
+  const c=$('#hcount');if(c)c.textContent=hs.length+' / '+S.cfg.maxHints;
+  const b=$('#hbest');if(b){const mx=hs.length?Math.max(...hs.map(h=>h.s)):null;b.textContent=mx==null?'--':mx+'%';b.style.color=mx==null?'':heat(mx)}
+}
+function patchStudent(){
+  const m=$('#bmsg');if(m)m.textContent=ui.bmsg;
+  const s=$('#bsend');if(s){const pend=hintList().some(h=>!h.scored);s.disabled=ui.sending||pend;s.textContent=pend?'판정 중…':'제시'}
+  if(S&&S.turn&&me&&S.turn.team===me.team){const st=S.stage,all=hintList();const c=$('#bcount');if(c)c.textContent=`${st}차 힌트 ${all.filter(h=>h.st===st&&h.scored&&h.ok).length} / ${S.cfg.maxHints}`;const l=$('#bhints');if(l)l.innerHTML=all.slice().reverse().map(h=>`<li class="${h.scored&&!h.ok?'x':''}"><span class="st">${h.st}차</span><span class="hw">${esc(h.w)}<span class="why">${esc(h.by)} · ${h.scored?esc(h.why):'판정 중…'}</span></span><span class="hs" style="color:${heat(h.s||0)}">${h.scored?h.s+'%':'…'}</span></li>`).join('')}
+  const g=$('#gstat');if(g){const a=R.ans&&R.ans.a1?R.ans:null;g.textContent=a?`우리 팀 제출: ${a.a1}${a.a2?' / '+a.a2:''} (${a.by})`:(ui.gmsg||'아직 제출 전이에요');g.className='substat'+(a?' ok':'')}
+}
+function patchTimers(){
+  const on=S&&(S.phase==='hint'||S.phase==='guess');const left=on?S.deadline-now():0;
+  for(const el of $$('#timer')){if(!on){el.textContent='--:--';continue}el.textContent=left>0?fmt(left):'시간 끝';el.className='timer'+(left<=0?' over':left<=10000?' low':'')}
+  if(on&&ui.route==='admin'){const k=S.phase+S.deadline;if(left<=0&&ui.buzz!==k){ui.buzz=k;if(S.phase==='guess')sfx.buzz()}else if(left>0&&left<=5000&&Math.ceil(left/1000)!==ui.lastTick){ui.lastTick=Math.ceil(left/1000);sfx.tick()}}
+}
+function changed(){render();adminAuto();processHints()}
+
+/* ---------- 내보내기 ---------- */
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const cell=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const csv=rows=>'﻿'+rows.map(r=>r.map(cell).join(',')).join('\n');
+function logRows(){const rows=[['라운드','출제 팀','히든 워드','차수','구분','팀','단어','유사도','비고']];for(const t of S.log||[]){const a=[t.round,tn(t.team),t.hidden];for(const h of t.hints||[])rows.push([...a,h.stage,h.ok?'힌트':'무효 힌트',tn(t.team),h.w,h.s??'',(h.by||'')+' '+(h.why||'')]);for(const r of t.reveals)rows.push([...a,r.stage,'공개 단어','',r.word,r.score,SRCL[r.src]||'']);for(const j of t.judges)for(const r of j.res)rows.push([...a,j.stage,'정답 시도',tn(r.team),r.answers.join(' / '),'',(r.correct?'정답':'오답')+(r.piece?' (피스 사용)':'')])}return rows}
+function envCards(){const envs=envList(S.cfg);return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>히든 워드 봉투 카드</title><style>body{font-family:sans-serif;margin:24px;color:#3b2f4a}.g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.c{border:3px dashed #ff5c93;border-radius:16px;padding:18px 22px;break-inside:avoid}.c h2{margin:0 0 8px;font-size:18px;color:#ff5c93}.c li{font-size:28px;font-weight:800;line-height:1.55}</style></head><body><h1>히든 워드 봉투 카드</h1><p>잘라서 봉투에 하나씩 넣어 주세요.</p><div class="g">${envs.map((e,i)=>`<div class="c"><h2>봉투 ${i+1}</h2><ol>${e.map(w=>`<li>${esc(w)}</li>`).join('')}</ol></div>`).join('')}</div></body></html>`}
+function buildFile(){
+  const msg=m=>{const e=$('#wizMsg');if(e)e.textContent=m};
+  const txt=$('#fbc').value,pw=$('#apw2').value;const cfg={};
+  for(const m of txt.matchAll(/(\w+)\s*:\s*["']([^"']+)["']/g))cfg[m[1]]=m[2];
+  if(!cfg.apiKey||!cfg.projectId)return msg('firebaseConfig를 통째로 붙여 넣어 주세요. (apiKey, projectId가 보여야 해요)');
+  if(!cfg.databaseURL)return msg('databaseURL이 없어요. Realtime Database를 먼저 만들고, 그 주소(https://...firebasedatabase.app 또는 ...firebaseio.com)를 databaseURL: "주소" 로 추가해 주세요.');
+  if(!/^[^@\s]+@[^@\s]+$/.test(pw.trim()))return msg('관리자 구글 이메일을 정확히 넣어 주세요.');
+  const json=JSON.stringify({firebase:cfg,adminHash:'',adminEmail:pw.trim()}).replace(/</g,'\\u003c');
+  const i=SRC.indexOf(MK),k=SRC.indexOf(MK,i+MK.length);if(i<0||k<0)return msg('파일을 만들지 못했어요.');
+  download('히든워드_실시간.html',SRC.slice(0,i)+MK+json+SRC.slice(k),'text/html;charset=utf-8');msg('파일을 내려받았어요! 이제 Netlify Drop에 올려 주세요.');
+}
+
+/* ---------- 이벤트 ---------- */
+const ACT={
+  mockOn:()=>{lsSet('mock',1);location.hash='';location.reload()},
+  mockOff:()=>{lsSet('mock',null);location.reload()},
+  buildFile:()=>buildFile(),
+  newRoom:()=>createRoom(),
+  reopen:()=>{syncSubs();ui.key='';render()},
+  openPin:()=>{const p=norm($('#opin').value);if(!/^\d{4}$/.test(p))return toast('PIN 4자리를 넣어 주세요.');ADM.pin=p;lsSet('adminPin',p);for(const k of Object.keys(subs))sub(k,null);S=null;syncSubs();ui.key='';render()},
+  logout:()=>{sessionStorage.removeItem('hwl:auth');if(FB())NET.signOut();ui.key='';render()},
+  glogin:async()=>{try{await NET.google()}catch(e){toast('로그인하지 못했어요: '+(e&&e.code||''))}},
+  archive:async()=>{ui.view='archive';ui.archive=null;ui.key='';render();try{ui.archive=(await NET.once('archive'))||{}}catch(e){ui.archive={};toast('보관함을 읽지 못했어요.')}ui.key='';render()},
+  archiveClose:()=>{ui.view='';ui.key='';render()},
+  arLog:a=>{const r=ui.archive[a.dataset.id];const st=safeParse(r.state);download(`히든워드_기록_${r.pin}.csv`,csv(withS(st,logRows)),'text/csv;charset=utf-8')},
+  arScore:a=>{const r=ui.archive[a.dataset.id];const st=safeParse(r.state);const pl=Object.values(r.players||{});download(`히든워드_점수_${r.pin}.csv`,csv([['순위','팀','점수','결과','학생'],...withS(st,()=>ranking().map(x=>[x.rank,tn(x.t),x.s,x.home,pl.filter(p=>p.t===x.t).map(p=>p.n).join(' ')]))]),'text/csv;charset=utf-8')},
+  arDel:a=>{ui.arDel=a.dataset.id;ui.key='';render()},
+  arDelYes:async a=>{const id=a.dataset.id;await NET.set('archive/'+id,null);delete ui.archive[id];ui.arDel='';ui.key='';render()},
+  closeYes:()=>closeRoom(),
+  start:()=>startGame(),
+  draw:()=>{if(ui.drawing)return;ui.drawing=true;const n=S.cfg.teams;let k=0,o=[];const iv=setInterval(()=>{o=shuffle([...Array(n).keys()]);const box=$('#drawBox');if(box)box.textContent=o.map(t=>tn(t)).join('  →  ');sfx.tick();if(++k>16){clearInterval(iv);ui.drawing=false;ui.rev++;setS(s=>{s.order=o;s.env=[]})}},85)},
+  envRand:()=>{ui.rev++;const n=S.cfg.teams,ix=shuffle([...Array(envList(S.cfg).length).keys()]);setS(s=>{s.env=Array(n).fill(0).map((_,t)=>ix[t]??null)})},
+  preset:a=>{ui.rev++;setS(s=>{if(a.dataset.p==='show'){s.cfg.hintSec=900;s.cfg.guessSec=300}else{s.cfg.hintSec=120;s.cfg.guessSec=60}})},
+  gemSave:()=>{try{localStorage.setItem('hwl:gemkey',$('#gk').value.trim());localStorage.setItem('hwl:gemmodel',$('#gm').value.trim()||'gemini-2.5-flash')}catch(e){}$('#gemMsg').textContent='저장했어요.'},
+  gemTest:async()=>{ACT.gemSave();const m=$('#gemMsg');m.textContent='확인 중…';try{const r=await autoJudge('우비','판초우의');m.textContent=r?`연결됐어요 (우비·판초우의 ${r.s}%)`:'키가 없어요.'}catch(e){m.textContent='연결 실패: '+e.message}},
+  dlEnv:()=>download('히든워드_봉투카드.html',envCards(),'text/html;charset=utf-8'),
+  dlLog:()=>download('히든워드_상세기록.csv',csv(logRows()),'text/csv;charset=utf-8'),
+  dlScore:()=>download('히든워드_점수표.csv',csv([['순위','팀','점수','남은 피스','결과'],...ranking().map(x=>[x.rank,tn(x.t),x.s,pieces()[x.t],x.home])]),'text/csv;charset=utf-8'),
+  startHint:()=>startHint(),forceEnd:()=>endHint('host'),
+  retryReveal:()=>{setS(s=>{s.phase='hint'});setTimeout(()=>endHint((S.turn&&S.turn.endReason)||'time'),50)},
+  startGuess:()=>startGuess(),judge:()=>judge(),
+  nextStage:()=>setS(s=>{s.stage++;s.phase='ready'}),
+  endTurn:()=>endTurn(),nextTurn:()=>nextTurn(),round2:()=>round2(),
+  menu:a=>{const m=a.dataset.m;ui.menu=ui.menu===m?'':m;render()},
+  secret:()=>{ui.secret=!ui.secret;if(ui.secret)toast('프로젝터에 비치지 않게 주의하세요!');render()},
+  sound:()=>{ui.sound=!ui.sound;render()},
+  newYes:()=>resetGame(),
+  adj:a=>setS(s=>{s.adj=s.adj||[];s.adj.push({t:+a.dataset.t,p:+a.dataset.p})}),
+  padj:a=>setS(s=>{s.padj=s.padj||[];s.padj.push({t:+a.dataset.t,p:+a.dataset.p})}),
+  ms:a=>manualScore(a.dataset.id,a.dataset.s),
+  joinBack:()=>{ui.join={pin:'',team:null,name:''};ui.key='';render()},
+  leave:()=>leave(),lock:()=>lockHidden(),stop:()=>stopHint()
+};
+app.addEventListener('click',e=>{
+  const tp=e.target.closest('[data-team]');if(tp){const nm=$('#jname');ui.join.name=nm?nm.value:'';ui.join.team=+tp.dataset.team;ui.key='';render();const n2=$('#jname');if(n2)n2.value=ui.join.name;return}
+  const pk=e.target.closest('[data-pick]');if(pk&&!pk.disabled){ui.pick=pk.dataset.pick;render();return}
+  const fl=e.target.closest('[data-flip]');if(fl){flip(+fl.dataset.flip);return}
+  const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]&&!a.disabled){e.preventDefault();ACT[a.dataset.act](a)}
+});
+app.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='gpc'){const b=$('#ga2');if(b){b.hidden=!el.checked;if(el.checked)b.focus()}return}
+  if(el.dataset.cfg){const k=el.dataset.cfg,v=el.type==='checkbox'?el.checked:el.value;setS(s=>{const c=s.cfg;
+    if(k==='teams'){ui.rev++;const n=clampInt(v,3,8,7);c.teams=n;c.names=[...Array(n)].map((_,i)=>c.names[i]||((i+1)+'팀'));s.order=[];s.env=[]}
+    else if(k==='hintSec'||k==='guessSec'){const x=parseFloat(v);c[k]=Number.isFinite(x)&&x>0?Math.max(15,Math.round(x*60)):c[k]}
+    else if(k==='maxHints')c.maxHints=clampInt(v,1,10,10);else if(k==='th')c.th=clampInt(v,50,99,95);else if(k==='pieces')c.pieces=clampInt(v,0,10,1);else if(k==='rounds')c.rounds=clampInt(v,1,2,2);
+    else if(k==='double')c.double=!!v;else if(k==='set'){ui.rev++;c.set=v;s.env=[]}else if(k==='reveal')c.reveal=v==='best'?'best':'near';else if(k==='custom'){ui.rev++;c.custom=String(v).slice(0,4000)}});return}
+  if(el.dataset.name!=null){const i=+el.dataset.name;setS(s=>{s.cfg.names[i]=String(el.value).trim().slice(0,12)||((i+1)+'팀')});return}
+  if(el.dataset.env!=null){ui.rev++;const t=+el.dataset.env;setS(s=>{s.env=s.env.length?s.env:Array(s.cfg.teams).fill(null);s.env[t]=el.value===''?null:+el.value})}
+});
+app.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id;
+  if(id==='loginf'){const pw=$('#apw').value;if(ADMIN_HASH&&hash(pw)===ADMIN_HASH){sessionStorage.setItem('hwl:auth',ADMIN_HASH);syncSubs();ui.key='';render()}else toast('비밀번호가 맞지 않아요.')}
+  if(id==='pinf')joinCheck();if(id==='namef')joinDone();if(id==='bform')sendHint();if(id==='gform')sendAnswer();
+});
+addEventListener('hashchange',()=>{ui.route=location.hash.slice(1);ui.view='';if(FB()&&!NET.user&&!isAdminRoute())NET.anon().catch(()=>{});for(const k of Object.keys(subs))sub(k,null);S=null;syncSubs();ui.key='';render();scrollTo(0,0)});
+setInterval(()=>{patchTimers();adminAuto()},250);
+if(me&&NET&&!FB())NET.set(`rooms/${me.pin}/players/${cid}`,{n:me.name,t:me.team,tk:'t'+me.team,at:now()});
+syncSubs();render();
+}
+
+</script>
+</body>
+</html>
