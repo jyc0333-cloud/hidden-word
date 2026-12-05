@@ -370,16 +370,16 @@ function mockNet(){
 function fbNet(cfg){
   firebase.initializeApp(cfg);const d=firebase.database();const au=firebase.auth();
   const N={kind:'fb',offset:0,connected:false,
-    on(p,cb){const r=d.ref(p);const h=s=>cb(s.val());r.on('value',h,()=>{});return()=>r.off('value',h)},
+    on(p,cb){const r=d.ref(p);const h=s=>{const v=s.val();queueMicrotask(()=>cb(v))};r.on('value',h,()=>{});return()=>r.off('value',h)},
     set:(p,v)=>d.ref(p).set(v==null?null:clone(v)),
     update:(p,o)=>d.ref(p).update(clone(o)),
     async push(p,v){const r=d.ref(p).push();await r.set(clone(v));return r.key},
     async setIfEmpty(p,v){const r=await d.ref(p).transaction(c=>c===null?clone(v):undefined);return r.committed},
     async once(p){return(await d.ref(p).get()).val()}};
   d.ref('.info/serverTimeOffset').on('value',s=>{N.offset=s.val()||0});
-  d.ref('.info/connected').on('value',s=>{N.connected=!!s.val();changed()});
+  d.ref('.info/connected').on('value',s=>{N.connected=!!s.val();queueMicrotask(changed)});
   N.user=null;N.authReady=false;
-  au.onAuthStateChanged(u=>{N.user=u;N.authReady=true;onAuth()});
+  au.onAuthStateChanged(u=>{N.user=u;N.authReady=true;queueMicrotask(onAuth)});
   N.anon=()=>au.currentUser?Promise.resolve(au.currentUser):au.signInAnonymously().then(r=>r.user);
   N.google=()=>au.signInWithPopup(new firebase.auth.GoogleAuthProvider());
   N.signOut=()=>au.signOut();
@@ -409,7 +409,7 @@ const subs={};
 const isAdminRoute=()=>ui.route==='admin'||ui.route==='monitor';
 const curPin=()=>isAdminRoute()?ADM.pin:(me&&me.pin);
 const base=()=>'rooms/'+curPin();
-function sub(n,path,cb){const c=subs[n];if(c&&c.path===path)return;if(c)c.off();if(!path){delete subs[n];if(n!=='state')R[n]=n==='hidden'?null:{};return}subs[n]={path,off:NET.on(path,cb)}}
+function sub(n,path,cb){const c=subs[n];if(c&&c.path===path)return;if(c)c.off();if(!path){delete subs[n];if(n!=='state')R[n]=n==='hidden'?null:{};return}const e={path,off:()=>{}};subs[n]=e;const o=NET.on(path,v=>{if(subs[n]===e)cb(v)});e.off=o}
 function syncSubs(){
   if(!NET||!authed())return;const pin=curPin();const adm=isAdminRoute()&&isAdmin();
   if(!pin||(isAdminRoute()&&!adm)||!['','admin','monitor'].includes(ui.route)){for(const k of Object.keys(subs))sub(k,null);S=null;return}
