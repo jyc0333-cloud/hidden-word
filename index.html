@@ -230,6 +230,7 @@ code{background:var(--p2);padding:1px 6px;border-radius:6px;font-size:.92em}
 .kick.px{font:700 16px "Galmuri11","Silkscreen",monospace;letter-spacing:2px;padding:3px 14px}.shorturl{font-family:"Galmuri11","Silkscreen",monospace!important;font-weight:700}.hero .shorturl{display:inline-block;white-space:nowrap;margin-top:14px}.shorturl{max-width:100%}div>.shorturl,.grid2 .shorturl{white-space:normal;overflow-wrap:anywhere;word-break:break-all;font-size:clamp(24px,5.5vw,44px)}
 .subnav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:-4px 0 14px}.subnav a{font:15px "Jua",sans-serif;color:var(--ink);text-decoration:none;padding:6px 14px;border:2px solid var(--line);border-radius:999px;background:#fff;box-shadow:2px 2px 0 var(--line)}.subnav a.on{background:var(--yel)}
 .pchip{font:inherit;font-size:13px;border:1.5px solid var(--line);border-radius:999px;background:#fff;padding:1px 8px;margin:2px 2px 0 0;cursor:pointer}.pchip:hover{background:var(--yel)}.pedit{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.pedit input,.pedit select{font:inherit;font-size:13px;padding:3px 6px;border:1.5px solid var(--line);border-radius:8px;min-width:0;max-width:100%}
+.limits{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:-4px 0 12px}.limits span{font-size:14px;padding:4px 10px;border:2px solid var(--line);border-radius:999px;background:#fff}.limits span b{font-family:"Galmuri11","Gowun Dodum",sans-serif;font-weight:700}.limits span.on{background:var(--yel);box-shadow:2px 2px 0 var(--line)}@media(max-width:600px){.limits span{font-size:12px;padding:3px 8px}}
 </style>
 </head>
 <body>
@@ -329,7 +330,7 @@ const SETS={
   slang:{name:'중학생 신조어',envs:[['갓생','셀카','탕후루','킹정','현타'],['오운완','플렉스','마라탕','밤티','노잼'],['소확행','찐친','두쫀쿠','스불재','레전드'],['꾸안꾸','인싸','저메추','겉바속촉','찐텐'],['혼밥','남사친','맛도리','TMI','깜놀'],['혼코노','여사친','먹방','야르','꿀잼'],['불멍','금사빠','얼죽아','느좋','할많하않'],['존버','최애','아아','아자스','갓벽'],['뒷공부','입덕','단짠','난리자베스','핫플'],['추구미','탈덕','분좋카','완내스','꿀팁'],['집콕','덕질','럭키비키','알잘딱깔센','딸깍'],['텅장','성덕','갑분싸','뇌피셜','플리'],['꿀잠','영크크','중꺾마','별다줄','고인물'],['인생샷','과몰입','국룰','멘붕','텐션']]}
 };
 const SHORT='bit.ly/2026히든워드';
-const DEF=()=>({teams:7,names:['1팀','2팀','3팀','4팀','5팀','6팀','7팀'],set:'show',custom:'',rounds:2,double:false,hintSec:60,maxHints:5,guessSec:30,th:90,pieces:0,reveal:'best',mode:'class',joinMode:'rep'});
+const DEF=()=>({teams:7,names:['1팀','2팀','3팀','4팀','5팀','6팀','7팀'],set:'show',custom:'',rounds:2,double:false,hintSec:60,maxHints:5,guessSec:30,pickSec:30,th:90,pieces:0,reveal:'best',mode:'class',joinMode:'rep'});
 const ACTIVE=['ready','hint','revealing','reveal','guess','judge'];
 const app=document.getElementById('app');
 const $=s=>document.querySelector(s);
@@ -493,7 +494,7 @@ function scores(){const sc=Array(S.cfg.teams).fill(0);for(const t of allTurns())
 function pieces(){const p=Array(S.cfg.teams).fill(S.cfg.pieces);for(const t of allTurns())for(const j of t.judges||[])for(const r of j.res)if(r.piece)p[r.team]--;for(const a of S.padj||[])p[a.t]+=a.p;return p}
 const pieceUsedThisTurn=t=>(S.turn&&S.turn.judges||[]).some(j=>j.res.some(r=>r.team===t&&r.piece));
 function ranking(){const sc=scores();const ids=S.order.slice().sort((a,b)=>sc[b]-sc[a]);const res=[];ids.forEach((t,i)=>res.push({t,s:sc[t],rank:i>0&&sc[t]===sc[ids[i-1]]?res[i-1].rank:i+1}));const last=res.length?res[res.length-1].rank:0;res.forEach(x=>x.home=x.rank<=2?'생활동':x.rank===last?'탈락':'감옥동');return res}
-const mkTurn=(s,round,ti)=>({key:s.gid+'-'+round+'-'+ti,round,team:s.order[ti],judges:[],reveals:[],stageScores:{},hints:null,hidden:null});
+const mkTurn=(s,round,ti)=>({key:s.gid+'-'+round+'-'+ti,round,team:s.order[ti],judges:[],reveals:[],stageScores:{},hints:null,hidden:null,pickEnd:now()+((s.cfg.pickSec||30)*1000)});
 const hiddenW=()=>R.hidden&&R.hidden.w?R.hidden.w:null;
 function hintList(){const sc=R.scores||{};return Object.entries(R.hints||{}).map(([id,h])=>({id,w:h.w,st:h.st,at:h.at||0,by:h.by||'',...(sc[id]?{s:sc[id].s,ok:sc[id].ok,why:sc[id].why,scored:true}:{scored:false})})).sort((a,b)=>a.at-b.at)}
 function scoreList(st){return Object.values(R.scores||{}).filter(x=>x.st===st&&x.ok).sort((a,b)=>(a.at||0)-(b.at||0))}
@@ -573,7 +574,7 @@ async function processHints(){
   }
 }
 function manualScore(id,val){const h=hintList().find(x=>x.id===id);if(!h||!S.turn)return;waiting.delete(id);writeScore(h,val==='x'?{s:0,ok:false,why:'선생님: 무효'}:{s:+val,ok:true,why:'선생님 판정'})}
-function adminAuto(){if((ui.route!=='admin'&&ui.route!=='bot')||!isAdmin()||!S||S.phase!=='hint'||ui.ending||!S.turn)return;const d=(R.done||{})['s'+S.stage];if(d)endHint(d);else if(now()>=S.deadline)endHint('time')}
+function adminAuto(){if((ui.route!=='admin'&&ui.route!=='bot')||!isAdmin()||!S||!S.turn)return;if(picking()){if(hiddenW()){setS(s=>{s.turn.picked=1});return}if(now()>=S.turn.pickEnd&&!ui.autoPick){ui.autoPick=S.turn.key;const t=S.turn;const ws=((S.envs&&S.envs[S.env[t.team]])||[]);const used=(S.log||[]).filter(x=>x.team===t.team).map(x=>x.hidden);const left=ws.filter(w=>!used.includes(w));const w=left[Math.floor(Math.random()*left.length)];if(w)NET.setIfEmpty(`${base()}/hidden/${t.key}`,{w,by:'시간 초과 자동 선택'}).then(()=>toast('시간이 끝나서 히든 워드를 자동으로 골랐어요.')).finally(()=>{setTimeout(()=>{ui.autoPick=''},3000)})}return}if(S.phase!=='hint'||ui.ending)return;const d=(R.done||{})['s'+S.stage];if(d)endHint(d);else if(now()>=S.deadline)endHint('time')}
 
 /* ---------- 학생 행동 ---------- */
 async function joinCheck(p){const pin=norm(typeof p==='string'?p:($('#jpin')&&$('#jpin').value));if(!/^\d{4}$/.test(pin))return toast('PIN 4자리를 입력해 주세요.');if(FB())await NET.anon();let jn=null;try{jn=await NET.once('rooms/'+pin+'/join')}catch(e){}if(!jn||!jn.open)return toast('그 PIN의 방이 없어요. 선생님 화면의 PIN을 확인해 주세요.');ui.join={pin,team:null,name:'',cfg:{names:jn.names||[],teams:jn.teams||(jn.names||[]).length,mode:jn.mode||'all',taken:String(jn.taken||'').split(',').filter(x=>x!=='').map(Number)}};ui.key='';render()}
@@ -603,8 +604,10 @@ async function sendAnswer(){
 /* ---------- 공통 조각 ---------- */
 function nav(r){const links=[['rules','규칙'],['','학생용'],['admin','교사용']];const r0=r;if(r==='bot'||r==='monitor')r='admin';const sub=r==='admin'&&isAdmin()&&ADM.pin&&S?`<div class="subnav">${[['admin','🎮 진행판'],['bot','🤖 유사도봇'],['monitor','🖥️ 모니터']].map(([k,l])=>`<a href="#${k}" class="${r0===k?'on':''}">${l}</a>`).join('')}</div>`:'';return `<nav class="nav"><a href="#" class="brand">${bot()}히든 <i>워드</i></a><div class="links">${links.map(([k,l])=>`<a href="#${k}" class="${r===k?'on':''}">${l}</a>`).join('')}</div></nav>${sub}`}
 function netLine(){if(netErr)return `<p class="netbad">${esc(netErr)}</p>`;if(NET&&NET.kind==='fb'&&!NET.connected)return '<p class="netbad">서버에 연결하는 중… (인터넷 연결을 확인해 주세요)</p>';if(NET&&NET.kind==='mock')return '<p class="netbad">체험 모드: 이 컴퓨터의 브라우저 창끼리만 연결돼요. <button class="btn sm" data-act="mockOff">체험 모드 끄기</button></p>';return''}
+const fmtSec=x=>x>=60?(x%60?`${Math.floor(x/60)}분 ${x%60}초`:`${x/60}분`):`${x}초`;
+function limits(){const c=S.cfg,ph=S.phase;return `<div class="limits"><span class="${picking()?'on':''}">🔍 단어 고르기 <b>${fmtSec(c.pickSec||30)}</b></span><span class="${ph==='hint'?'on':''}">⏱ 힌트 제시 <b>${fmtSec(c.hintSec)}</b></span><span class="${ph==='guess'?'on':''}">✍️ 정답 쓰기 <b>${fmtSec(c.guessSec)}</b></span><span>💡 힌트 최대 <b>${c.maxHints}개</b></span><span>🎯 기준 <b>${c.th}%</b></span></div>`}
 function strip(){const sc=scores(),pc=pieces();return `<div class="strip">${S.order.map(t=>`<div class="team ${S.turn&&S.turn.team===t?'setter':''}"><span class="nm">${esc(tn(t))}</span><span class="sc">${sc[t]}</span>${S.cfg.mode==='show'?`<span class="pcs">피스 ${pc[t]}</span>`:''}</div>`).join('')}</div>`}
-function hbar(timer){const t=S.turn,m=mult(t);return `<div class="hbar"><div class="hinfo"><span class="pill">${S.round}세트${m>1?' · 점수 2배':''}</span><span class="pill alt">${S.stage}라운드 힌트</span><span>출제 <b>${esc(tn(t.team))}</b></span></div>${timer?'<div class="timer" id="timer">--:--</div>':''}</div>`}
+function hbar(timer){const t=S.turn,m=mult(t);return `<div class="hbar"><div class="hinfo"><span class="pill">${S.round}세트${m>1?' · 점수 2배':''}</span><span class="pill alt">${S.stage}라운드 힌트</span><span>출제 <b>${esc(tn(t.team))}</b></span></div><div class="timer" id="timer">--:--</div></div>${limits()}`}
 function clues(t){return t.reveals.length?`<div class="clues"><span class="mute">공개된 단어</span>${t.reveals.map(r=>`<span class="clue"><small>${r.stage}라운드</small>${esc(r.word)} <span style="color:${heat(r.score)}">${r.score}%</span></span>`).join('')}</div>`:''}
 function prevScores(t,upto){let o='';for(let k=1;k<upto;k++){const a=(t.stageScores||{})['s'+k];if(a)o+=`<p class="prev"><b>${k}라운드</b>${a.join(' · ')||'힌트 없음'}</p>`}return o}
 function slots(){let sl='';for(let i=0;i<S.cfg.maxHints;i++)sl+=`<div class="slot empty" id="sl${i}"><span class="no">${pad2(i+1)}</span><span class="mask">? ? ? ?</span><span class="pct">--</span><i class="bar"></i></div>`;return `<div class="track" id="track">${sl}</div>`}
@@ -659,6 +662,7 @@ function vSetup(){
 <div class="grid2">
 <section class="card sec"><h3>팀</h3><div class="fields"><label><span>팀 수</span><select data-cfg="teams">${[2,3,4,5,6,7].map(v=>`<option ${v===n?'selected':''}>${v}</option>`).join('')}</select></label><label><span>참가 방식</span><select data-cfg="joinMode"><option value="all" ${c.joinMode==='all'?'selected':''}>모든 학생 참가</option><option value="rep" ${c.joinMode!=='all'?'selected':''}>대표 학생 참가 (팀당 1명)</option></select></label></div>${c.joinMode!=='all'?'<p class="mute" style="font-size:14px;margin-bottom:6px">팀마다 대표 1명만 들어올 수 있어요. 노트북 한 대로 팀이 함께 참여해요.</p>':''}<div class="tnames">${c.names.map((nm,i)=>`<label class="tname"><span>${i+1}</span><input data-name="${i}" value="${esc(nm)}" maxlength="12" aria-label="${i+1}번 팀 이름"></label>`).join('')}</div><p class="mute" style="font-size:14px">팀 이름은 학생 화면에도 그대로 보여요.</p></section>
 <section class="card sec"><h3>규칙</h3><div class="row"><button class="btn sm" data-act="preset" data-p="class" ${c.mode!=='show'?'style="background:var(--yel)"':''}>수업용 (1분 · 30초 · 90%)</button><button class="btn sm" data-act="preset" data-p="show" ${c.mode==='show'?'style="background:var(--yel)"':''}>방송 원본 (15분 · 5분 · 95%)</button></div><div class="fields">
+<label><span>히든 워드 고르기(분)</span><input type="number" min="0.25" max="10" step="0.25" data-cfg="pickSec" value="${(c.pickSec||30)/60}"></label>
 <label><span>힌트 제시 시간(분)</span><input type="number" min="0.5" max="30" step="0.5" data-cfg="hintSec" value="${c.hintSec/60}"></label>
 <label><span>정답 작성 시간(분)</span><input type="number" min="0.5" max="10" step="0.5" data-cfg="guessSec" value="${c.guessSec/60}"></label>
 <label><span>라운드당 최대 힌트</span><input type="number" min="1" max="10" data-cfg="maxHints" value="${c.maxHints}"></label>
@@ -732,7 +736,7 @@ function vStudent(){
   if(ph==='final')return head+vBoard('최종 결과','게임 종료','');
   if(!t)return wait('잠시 기다려 주세요.');
   const setter=t.team===me.team,m=mult(t);
-  const top=`<div class="hbar"><div class="hinfo"><span class="pill">${S.round}세트 · ${S.stage}라운드</span><span>출제 <b>${esc(tn(t.team))}</b></span></div>${ph==='hint'||ph==='guess'?'<div class="timer" id="timer">--:--</div>':''}</div>`;
+  const top=`<div class="hbar"><div class="hinfo"><span class="pill">${S.round}세트 · ${S.stage}라운드</span><span>출제 <b>${esc(tn(t.team))}</b></span></div><div class="timer" id="timer">--:--</div></div>${limits()}`;
   if(ph==='turnEnd')return head+`<section class="reveal"><span class="lbl">${esc(tn(t.team))}의 히든 워드</span><span class="w">${esc(t.hidden)}</span><span class="stagelbl">${esc(turnResult(t))}</span></section><section class="card" style="margin-top:14px"><h3>출제 팀이 낸 힌트</h3>${hintTable(t)}</section>`+strip();
   if(setter){
     const hw=hiddenW();
@@ -876,8 +880,9 @@ function patchStudent(){
   if(S&&S.turn&&me&&S.turn.team===me.team){const st=S.stage,all=hintList();const c=$('#bcount');if(c)c.textContent=`${st}라운드 힌트 ${all.filter(h=>h.st===st&&h.scored&&h.ok).length} / ${S.cfg.maxHints}`;const l=$('#bhints');if(l)l.innerHTML=all.slice().reverse().map(h=>`<li class="${h.scored&&!h.ok?'x':''}"><span class="st">${h.st}라운드</span><span class="hw">${esc(h.w)}<span class="why">${esc(h.by)} · ${h.scored?esc(h.why):'판정 중…'}</span></span><span class="hs" style="color:${heat(h.s||0)}">${h.scored?h.s+'%':'…'}</span></li>`).join('')}
   const g=$('#gstat');if(g){const a=R.ans&&R.ans.a1?R.ans:null;g.textContent=a?`우리 팀 제출: ${a.a1}${a.a2?' / '+a.a2:''} (${a.by})`:(ui.gmsg||'아직 제출 전이에요');g.className='substat'+(a?' ok':'')}
 }
+const picking=()=>S&&S.turn&&S.phase==='ready'&&S.stage===1&&!S.turn.picked&&S.turn.pickEnd;
 function patchTimers(){
-  const on=S&&(S.phase==='hint'||S.phase==='guess');const left=on?S.deadline-now():0;
+  const pk=picking();const on=S&&(S.phase==='hint'||S.phase==='guess'||pk);const left=on?(pk?S.turn.pickEnd:S.deadline)-now():0;
   for(const el of $$('#timer')){if(!on){el.textContent='--:--';continue}el.textContent=left>0?fmt(left):'시간 끝';el.className='timer'+(left<=0?' over':left<=10000?' low':'')}
   if(on&&ui.route==='admin'){const k=S.phase+S.deadline;if(left<=0&&ui.buzz!==k){ui.buzz=k;if(S.phase==='guess')sfx.buzz()}else if(left>0&&left<=5000&&Math.ceil(left/1000)!==ui.lastTick){ui.lastTick=Math.ceil(left/1000);sfx.tick()}}
 }
@@ -933,7 +938,7 @@ const ACT={
   start:()=>startGame(),
   draw:()=>{if(ui.drawing)return;ui.drawing=true;const n=S.cfg.teams;let k=0,o=[];const iv=setInterval(()=>{o=shuffle([...Array(n).keys()]);const box=$('#drawBox');if(box)box.textContent=o.map(t=>tn(t)).join('  →  ');sfx.tick();if(++k>16){clearInterval(iv);ui.drawing=false;ui.rev++;setS(s=>{s.order=o;s.env=[]})}},85)},
   envRand:()=>{ui.rev++;const n=S.cfg.teams,ix=shuffle([...Array(envList(S.cfg).length).keys()]);setS(s=>{s.env=Array(n).fill(0).map((_,t)=>ix[t]??null)})},
-  preset:a=>{ui.rev++;setS(s=>{if(a.dataset.p==='show'){s.cfg.hintSec=900;s.cfg.guessSec=300;s.cfg.th=95;s.cfg.maxHints=10;s.cfg.mode='show';s.cfg.pieces=1;s.cfg.double=true}else{s.cfg.hintSec=60;s.cfg.guessSec=30;s.cfg.th=90;s.cfg.maxHints=5;s.cfg.mode='class';s.cfg.pieces=0;s.cfg.double=false}})},
+  preset:a=>{ui.rev++;setS(s=>{if(a.dataset.p==='show'){s.cfg.hintSec=900;s.cfg.guessSec=300;s.cfg.th=95;s.cfg.maxHints=10;s.cfg.mode='show';s.cfg.pieces=1;s.cfg.double=true;s.cfg.pickSec=120}else{s.cfg.hintSec=60;s.cfg.guessSec=30;s.cfg.th=90;s.cfg.maxHints=5;s.cfg.mode='class';s.cfg.pieces=0;s.cfg.double=false;s.cfg.pickSec=30}})},
   gemSave:()=>{try{localStorage.setItem('hwl:gemkey',$('#gk').value.trim());localStorage.setItem('hwl:gemmodel',$('#gm').value.trim()||'auto');gemAuto=null}catch(e){}$('#gemMsg').textContent='저장했어요.'},
   gemTest:async()=>{ACT.gemSave();const m=$('#gemMsg');m.textContent='확인 중…';try{const r=await autoJudge('우비','판초우의');m.textContent=r?(r.src==='g'?`연결됐어요 — ${gemAuto||gemModel()} (우비·판초우의 ${r.s}%)`:'AI 연결 실패 — 키를 확인해 주세요'):'키가 없어요.'}catch(e){m.textContent='연결 실패: '+e.message}},
   dlEnv:()=>download('히든워드_봉투카드.html',envCards(),'text/html;charset=utf-8'),
@@ -965,7 +970,7 @@ app.addEventListener('change',e=>{if(e.target&&e.target.dataset&&e.target.datase
   if(el.id==='gpc'){const b=$('#ga2');if(b){b.hidden=!el.checked;if(el.checked)b.focus()}return}
   if(el.dataset.cfg){const k=el.dataset.cfg,v=el.type==='checkbox'?el.checked:el.value;setS(s=>{const c=s.cfg;
     if(k==='teams'){ui.rev++;const n=clampInt(v,2,7,7);c.teams=n;c.names=[...Array(n)].map((_,i)=>c.names[i]||((i+1)+'팀'));s.order=[];s.env=[]}
-    else if(k==='hintSec'||k==='guessSec'){const x=parseFloat(v);c[k]=Number.isFinite(x)&&x>0?Math.max(15,Math.round(x*60)):c[k]}
+    else if(k==='hintSec'||k==='guessSec'||k==='pickSec'){const x=parseFloat(v);c[k]=Number.isFinite(x)&&x>0?Math.max(15,Math.round(x*60)):c[k]}
     else if(k==='maxHints')c.maxHints=clampInt(v,1,10,10);else if(k==='th')c.th=clampInt(v,50,99,95);else if(k==='pieces')c.pieces=clampInt(v,0,10,1);else if(k==='rounds')c.rounds=clampInt(v,1,2,2);
     else if(k==='double')c.double=!!v;else if(k==='joinMode'){ui.rev++;c.joinMode=v==='rep'?'rep':'all'}else if(k==='set'){ui.rev++;c.set=v;s.env=[]}else if(k==='reveal')c.reveal=v==='best'?'best':'near';else if(k==='custom'){ui.rev++;c.custom=String(v).slice(0,4000)}});return}
   if(el.dataset.name!=null){const i=+el.dataset.name;setS(s=>{s.cfg.names[i]=String(el.value).trim().slice(0,12)||((i+1)+'팀')});return}
