@@ -10,6 +10,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <style>
 /* VOICE: 말랑하고 귀여운 교실 게임쇼 — 긴장감은 숫자와 타이머가, 분위기는 파스텔이 맡는다
    IDEA: 픽셀 게임기 화면 속 딜러 토끼봇이 진행하는 단어 추리 쇼
@@ -226,6 +227,7 @@ summary{cursor:pointer;font:18px "Jua";min-height:28px}
 code{background:var(--p2);padding:1px 6px;border-radius:6px;font-size:.92em}
 .steps{padding-left:22px;display:grid;gap:8px}
 .shorturl{font:44px Jua;color:#e0457b;letter-spacing:.5px;margin:8px 0 0;line-height:1.15;word-break:keep-all;text-shadow:3px 3px 0 #ffd3e2}@media(max-width:600px){.shorturl{font-size:30px}}
+.kick.px{font:16px "Silkscreen",monospace;letter-spacing:2px;padding:3px 14px}.shorturl{font-family:"Galmuri11","Silkscreen",monospace!important;font-weight:700}.hero .shorturl{display:inline-block;white-space:nowrap;margin-top:14px}
 </style>
 </head>
 <body>
@@ -683,7 +685,7 @@ function vNoNet(adm){return `<section class="card sec" style="max-width:720px;ma
 function vJoin(){
   if(!NET)return vNoNet(false);
   const j=ui.join;
-  if(!j.pin)return netLine()+`<header class="hero">${bot()}<p class="kick">메인 매치</p><h1 class="title">히든 <b>워드</b></h1><p class="sub">HIDDEN WORD</p><p class="shorturl" style="text-align:center">${esc(SHORT)}</p></header><form id="pinf" class="join card"><h2 style="text-align:center">PIN 번호를 입력하세요</h2><input id="jpin" class="pinin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"><button class="btn pri xl">입장</button></form>`;
+  if(!j.pin)return netLine()+`<header class="hero">${bot()}<p class="kick px">HIDDEN WORD</p><h1 class="title">히든 <b>워드</b></h1><p class="shorturl" style="text-align:center">${esc(SHORT)}</p></header><form id="pinf" class="join card"><h2 style="text-align:center">PIN 번호를 입력하세요</h2><input id="jpin" class="pinin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"><button class="btn pri xl">입장</button></form>`;
   const cfg=j.cfg||DEF();
   return netLine()+`<form id="namef" class="join card"><p class="kick">PIN ${esc(j.pin)}</p><h2>이름과 팀을 골라요</h2><input id="jname" maxlength="10" placeholder="이름 또는 닉네임" autocomplete="off"><div class="tpick">${cfg.names.slice(0,cfg.teams).map((nm,i)=>`<button type="button" data-team="${i}" class="${j.team===i?'on':''}">${esc(nm)}</button>`).join('')}</div><button class="btn pri xl">참가하기</button><button type="button" class="btn sm" data-act="joinBack">PIN 다시 입력</button></form>`;
 }
@@ -807,10 +809,12 @@ function studentKey(){
   return k.join('|');
 }
 function adminKey(){if(!NET)return'nonet';if(FB()&&!NET.authReady)return'authwait';if(!isAdmin())return'login|'+(NET.user?NET.user.uid:'');if(ui.view==='archive')return'ar|'+(ui.archive?Object.keys(ui.archive).length:'-')+'|'+ui.arDel;if(!ADM.pin||!S)return'room|'+ADM.pin;if(S.phase==='setup')return'setup|'+ui.rev+'|'+S.gid+'|'+S.order.join()+'|'+S.pin;return[S.phase,S.turn?S.turn.key:'',S.stage,ui.menu,ui.sound,ui.secret,S.phase==='guess'?'':S.ts,ui.ending].join('|')}
+function fitHero(){const t=$('.hero .title'),u=$('.hero .shorturl');if(!t||!u)return;u.style.fontSize='40px';const tw=t.getBoundingClientRect().width,uw=u.getBoundingClientRect().width;if(tw&&uw)u.style.fontSize=Math.max(14,Math.floor(40*tw/uw*10)/10)+'px'}
+try{document.fonts&&document.fonts.ready.then(fitHero);addEventListener('resize',fitHero)}catch(e){}
 function render(){
   const r=['admin','monitor','rules','setup','bot'].includes(ui.route)?ui.route:'';
   const key=(NET&&NET.connected?'c':'d')+(netErr?'e':'')+r+'|'+(r==='bot'?(isAdmin()?'a':'n')+((S&&S.turn&&hiddenW())||'')+'|'+(S&&S.turn?hintList().filter(h=>!h.scored).map(h=>h.w).join(','):''):r==='admin'?adminKey():r==='monitor'?'m'+adminKey():r===''?studentKey():'');
-  if(key!==ui.key){ui.key=key;const body=r==='admin'?vAdmin():r==='monitor'?vMonitor():r==='rules'?vRules():r==='bot'?vBot():r==='setup'?vSetupWizard():vStudent();app.innerHTML=nav(r)+body+'<p class="foot">수업용 팬메이드 재현 · 방송 화면·로고는 쓰지 않았어요</p>';ui.seenKey='';const f=$('#bin')||$('#jpin');if(f&&r==='')f.focus()}
+  if(key!==ui.key){ui.key=key;const body=r==='admin'?vAdmin():r==='monitor'?vMonitor():r==='rules'?vRules():r==='bot'?vBot():r==='setup'?vSetupWizard():vStudent();app.innerHTML=nav(r)+body+'<p class="foot">수업용 팬메이드 재현 · 방송 화면·로고는 쓰지 않았어요</p>';fitHero();ui.seenKey='';const f=$('#bin')||$('#jpin');if(f&&r==='')f.focus()}
   patch(r);
 }
 function patch(r){
