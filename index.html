@@ -100,15 +100,15 @@ summary{cursor:pointer;font:18px "Jua";min-height:28px}
 .hintgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
 .track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .slot{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 18px 18px;min-height:88px;background:#fff;border:3px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:4px 4px 0 var(--soft)}
-.slot::after{content:"95";position:absolute;left:95%;bottom:8px;transform:translateX(-50%);font:700 9px "Galmuri11","Silkscreen";color:var(--red)}
-.slot::before{content:"";position:absolute;left:95%;bottom:0;width:3px;height:8px;background:var(--red)}
+.slot::after{content:attr(data-th);position:absolute;left:var(--th,95%);bottom:8px;transform:translateX(-50%);font:700 9px "Galmuri11","Silkscreen";color:var(--red)}
+.slot::before{content:"";position:absolute;left:var(--th,95%);bottom:0;width:3px;height:8px;background:var(--red)}
 .slot .no{font:700 16px "Galmuri11","Silkscreen",monospace;color:var(--mute);background:var(--p2);border-radius:10px;padding:6px 0;text-align:center}
 .slot .mask{font:22px "Jua";color:#d5c8df;letter-spacing:.25em;overflow:hidden;white-space:nowrap}
 .slot .pct{font:700 clamp(32px,4vw,50px)/1 "Galmuri11","Silkscreen",monospace}
 .slot .bar{position:absolute;left:0;bottom:0;height:8px;width:0;background:currentColor;transition:width .8s cubic-bezier(.2,.8,.2,1)}
 .slot.empty{background:repeating-linear-gradient(45deg,#fff,#fff 10px,#fdf5fa 10px,#fdf5fa 20px)}
 .slot.empty .pct{color:#e4d8ea}
-.slot.on .mask{color:#b7a7c6}
+.slot.on .mask{color:var(--ink);letter-spacing:.02em}
 .slot.hot{background:var(--red2);box-shadow:4px 4px 0 var(--red);animation:wiggle .5s 2}
 .slot.hot .mask{color:var(--red);letter-spacing:.05em;font-size:20px}
 .slot.new{animation:pop .6s ease-out}
@@ -437,10 +437,17 @@ function syncSubs(){
 }
 
 /* ---------- AI·사전 판정 ---------- */
-const RUBRIC=`당신은 두뇌 게임 '히든 워드'의 유사도 심판입니다. 히든 워드와 다른 단어가 얼마나 비슷한지 0~100 정수로 매깁니다.
-기준: 1) 의미적 거리(뜻이 얼마나 가까운가) 2) 문맥적 공생(함께 자주 쓰이는가) 3) 관계적 구조(상위어·하위어, 부분·전체, 반의어, 같은 범주).
-함께 자주 쓰이기만 하고 뜻이 다른 단어는 75점을 넘기 어렵고, 95점 이상은 뜻이 거의 같은 동의어·유의어에만 줍니다. 히든 워드가 동음이의어·다의어이면 상대 단어와 가장 가까운 뜻을 기준으로 봅니다.
-눈금: 97~99 사실상 같은 뜻 / 90~96 매우 가까운 유의어·직접적 상하위어 / 75~89 대표적 연상 / 50~74 분명히 관련 / 25~49 약한 관련 / 0~24 거의 무관. 같은 단어가 아니면 100점은 주지 않습니다.`;
+const RUBRIC=`당신은 두뇌 게임 '히든 워드'의 유사도 심판입니다. 히든 워드와 힌트 단어가 얼마나 가까운지 0~100 정수로 매깁니다. 플레이어는 중학생이에요.
+먼저 히든 워드의 뜻을 정확히 떠올리세요. 신조어·줄임말이면 원래 말로 풀어서(예: 할많하않 = 할 말은 많지만 하지 않겠다, 갓생 = 부지런하고 모범적인 삶) 그 뜻을 기준으로 판단합니다. 동음이의어·다의어이면 힌트와 가장 가까운 뜻을 기준으로 봅니다.
+기준: 1) 의미적 거리 2) 문맥적 공생(함께 자주 쓰이는가) 3) 관계적 구조(상위어·하위어, 부분·전체, 반의어, 같은 범주).
+눈금:
+- 97~99: 사실상 같은 뜻(동의어, 줄임말과 원래 말 전체)
+- 90~96: 매우 가까운 유의어, 히든 워드의 핵심 뜻을 그대로 가리키는 말, 직접적인 상위어·하위어
+- 75~89: 대표적으로 떠오르는 연상, 핵심 뜻의 일부만 담은 말
+- 50~74: 분명히 관련 있음
+- 25~49: 약하게 관련
+- 0~24: 거의 무관
+점수와 이유가 서로 맞아야 합니다. 이유에 '같은 뜻'이라고 쓰면 97 이상, '매우 가까운 뜻'이면 90 이상이어야 합니다. 같은 단어가 아니면 100점은 주지 않습니다.`;
 const gemKey=()=>localStorage.getItem('hwl:gemkey')||'';
 const gemModel=()=>localStorage.getItem('hwl:gemmodel')||'auto';
 let gemAuto=null;
@@ -472,7 +479,7 @@ const dictScore=(hid,w)=>DICT[hid]&&DICT[hid][w]!=null?DICT[hid][w]:null;
 async function autoJudge(hid,w){
   const d=dictScore(hid,w);
   if(!gemKey())return d!=null?{s:d,ok:true,why:'단어 사전',src:'d'}:null;
-  const ck='hwl:aic:'+hid+'|'+w;try{const c=JSON.parse(localStorage.getItem(ck));if(c)return c}catch(e){}
+  const ck='hwl:aic2:'+hid+'|'+w;try{const c=JSON.parse(localStorage.getItem(ck));if(c)return c}catch(e){}
   try{const r=await gem(`${RUBRIC}\n\n히든 워드: ${hid}\n힌트 단어: ${w}\n\nnoun은 힌트 단어가 한국어 명사이면 true, 아니면 false.\nJSON만 답하세요: {"noun": true, "score": 0, "why": "15자 이내 이유"}`);const s=Math.round(Number(r.score));if(!Number.isFinite(s))throw new Error('bad');const out={s:Math.max(0,Math.min(99,s)),ok:r.noun!==false,why:String(r.why||'AI 판정').slice(0,30),src:'g'};try{localStorage.setItem(ck,JSON.stringify(out))}catch(e){}return out}
   catch(e){return d!=null?{s:d,ok:true,why:'단어 사전(AI 연결 실패)',src:'d'}:null}
 }
@@ -613,7 +620,7 @@ function clues(t){
   if(S&&S.turn&&t===S.turn&&R.scores){const th=S.cfg.th;const lim=S.phase==='hint'?S.stage-1:S.stage;let o='';for(let k=1;k<=lim;k++){const hs=scoreList(k);if(!hs.length)continue;o+=`<div class="clues"><span class="mute">${k}라운드 힌트</span>${hs.map(h=>`<span class="clue${h.s>=th?' hot':''}">${esc(h.w||'?')} <span style="color:${heat(h.s)}">${h.s}%</span></span>`).join('')}</div>`}if(o)return o}
   return t.reveals.length?`<div class="clues"><span class="mute">공개된 단어</span>${t.reveals.map(r=>`<span class="clue"><small>${r.stage}라운드</small>${esc(r.word)} <span style="color:${heat(r.score)}">${r.score}%</span></span>`).join('')}</div>`:''}
 function prevScores(t,upto){let o='';for(let k=1;k<upto;k++){const a=(t.stageScores||{})['s'+k];if(a)o+=`<p class="prev"><b>${k}라운드</b>${a.join(' · ')||'힌트 없음'}</p>`}return o}
-function slots(){let sl='';for(let i=0;i<S.cfg.maxHints;i++)sl+=`<div class="slot empty" id="sl${i}"><span class="no">${pad2(i+1)}</span><span class="mask">? ? ? ?</span><span class="pct">--</span><i class="bar"></i></div>`;return `<div class="track" id="track">${sl}</div>`}
+function slots(){let sl='';for(let i=0;i<S.cfg.maxHints;i++)sl+=`<div class="slot empty" id="sl${i}" data-th="${S.cfg.th}" style="--th:${S.cfg.th}%"><span class="no">${pad2(i+1)}</span><span class="mask">? ? ? ?</span><span class="pct">--</span><i class="bar"></i></div>`;return `<div class="track" id="track">${sl}</div>`}
 function revealCard(){const t=S.turn,rv=t.reveals[t.reveals.length-1];return `<p class="mute" style="text-align:center;margin-bottom:10px">${esc(REASON[t.endReason]||'')}</p><section class="reveal"><span class="lbl">${esc(SRCL[rv.src]||'')}${rv.no?` · ${rv.no}번 힌트`:''}</span><span class="w">${esc(rv.word)}</span><span class="s">${rv.score}%</span></section>`}
 function turnResult(t){const j=t.judges[t.judges.length-1];if(!j)return'진행 안 함';const w=winners(j);const m=mult(t);return w.length?`${j.stage}라운드에서 ${w.map(tn).join('·')} 정답 (+${m})`:`${t.judges.length}라운드까지 지킴 (출제 +${t.judges.reduce((a,x)=>a+x.stage,0)*m})`}
 function vBoard(title,sub,extra){const rk=ranking();return `<header style="text-align:center;margin-bottom:18px"><p class="kick">${sub}</p><h2 class="big">${title}</h2></header><div class="rank">${rk.map(x=>`<div class="rk"><span class="r">${x.rank}</span><span class="nm">${esc(tn(x.t))}</span><span class="s">${x.s}</span><span class="h ${x.home==='생활동'?'h-live':x.home==='감옥동'?'h-jail':'h-out'}">${x.home}</span></div>`).join('')}</div>${extra||''}`}
