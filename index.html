@@ -491,7 +491,7 @@ async function autoJudge(hid,w){
   if(!gemKey())return d!=null?{s:d,ok:true,why:'단어 사전',src:'d'}:null;
   const ck='hwl:aic2:'+hid+'|'+w;try{const c=JSON.parse(localStorage.getItem(ck));if(c)return c}catch(e){}
   try{const r=await gem(`${RUBRIC}\n\n히든 워드: ${hid}\n힌트 단어: ${w}\n\nnoun은 힌트 단어가 한국어 명사이면 true, 아니면 false.\nJSON만 답하세요: {"noun": true, "score": 0, "why": "15자 이내 이유"}`);const s=Math.round(Number(r.score));if(!Number.isFinite(s))throw new Error('bad');const out={s:Math.max(0,Math.min(99,s)),ok:r.noun!==false,why:String(r.why||'AI 판정').slice(0,30),src:'g'};try{localStorage.setItem(ck,JSON.stringify(out))}catch(e){}return out}
-  catch(e){for(const wait of [3000,5000,8000,12000,20000]){await new Promise(z=>setTimeout(z,wait));try{const r=await gem(`${RUBRIC}\n\n히든 워드: ${hid}\n힌트 단어: ${w}\n\nnoun은 힌트 단어가 한국어 명사이면 true, 아니면 false.\nJSON만 답하세요: {"noun": true, "score": 0, "why": "15자 이내 이유"}`);const s=Math.round(Number(r.score));if(!Number.isFinite(s))continue;const out={s:Math.max(0,Math.min(99,s)),ok:r.noun!==false,why:String(r.why||'AI 판정').slice(0,30),src:'g'};try{localStorage.setItem(ck,JSON.stringify(out))}catch(e){}return out}catch(e2){}}return d!=null?{s:d,ok:true,why:'단어 사전(AI 연결 실패)',src:'d'}:null}
+  catch(e){for(const wait of [2000,4000,6000]){await new Promise(z=>setTimeout(z,wait));try{const r=await gem(`${RUBRIC}\n\n히든 워드: ${hid}\n힌트 단어: ${w}\n\nnoun은 힌트 단어가 한국어 명사이면 true, 아니면 false.\nJSON만 답하세요: {"noun": true, "score": 0, "why": "15자 이내 이유"}`);const s=Math.round(Number(r.score));if(!Number.isFinite(s))continue;const out={s:Math.max(0,Math.min(99,s)),ok:r.noun!==false,why:String(r.why||'AI 판정').slice(0,30),src:'g'};try{localStorage.setItem(ck,JSON.stringify(out))}catch(e){}return out}catch(e2){}}return d!=null?{s:d,ok:true,why:'단어 사전(AI 연결 실패)',src:'d'}:null}
 }
 async function nearest(hid,ex){
   const d=DICT[hid];
@@ -567,9 +567,10 @@ function round2(){setS(s=>{s.round=2;s.ti=0;s.stage=1;s.turn=mkTurn(s,2,0);s.pha
 
 /* 자동 판정: 진행판(관리자) 화면에서만 돈다 */
 const inflight=new Set(),waiting=new Set();
-async function writeScore(h,r){
-  const tk=S.turn.key,b=base();
+async function writeScore(h,r,tk0){
+  const tk=tk0||S.turn.key,b=base();
   await NET.set(`${b}/scores/${tk}/${h.id}`,{k:tk,w:h.w,s:r.s,ok:!!r.ok,why:r.why||'',st:h.st,at:h.at||now()});
+  if(!S||!S.turn||S.turn.key!==tk||S.stage!==h.st||S.phase!=='hint')return;
   const done=R.done||{};if(done['s'+h.st])return;
   if(r.ok&&r.s>=S.cfg.th)return NET.set(`${b}/done/${tk}/s${h.st}`,'95');
   const oks=hintList().filter(x=>x.st===h.st&&(x.id===h.id?r.ok:(x.scored&&x.ok))).length;
@@ -577,7 +578,7 @@ async function writeScore(h,r){
 }
 async function processHints(){
   if((ui.route!=='admin'&&ui.route!=='bot')||!isAdmin()||!S||!S.turn||!ACTIVE.includes(S.phase))return;
-  const hw=hiddenW();if(!hw)return;const hid=norm(hw),all=hintList();
+  const hw=hiddenW();if(!hw)return;const hid=norm(hw),all=hintList(),tk0=S.turn.key;
   for(const h of all){
     if(h.scored||inflight.has(h.id)||waiting.has(h.id))continue;
     inflight.add(h.id);
@@ -587,12 +588,13 @@ async function processHints(){
       else if(w.includes(hid))r={s:0,ok:false,why:'히든 워드 포함'};
       else if(all.some(x=>x.id!==h.id&&norm(x.w)===w&&x.at<=h.at)||S.turn.reveals.some(x=>x.word===w))r={s:0,ok:false,why:'이미 나온 단어'};
       else r=await autoJudge(hid,w).catch(()=>null);
-      if(r)await writeScore(h,r);else{waiting.add(h.id);changed()}
+      if(S&&S.turn&&S.turn.key!==tk0)continue;
+      if(r)await writeScore(h,r,tk0);else{waiting.add(h.id);changed()}
     }finally{inflight.delete(h.id)}
   }
 }
 function manualScore(id,val){const h=hintList().find(x=>x.id===id);if(!h||!S.turn)return;waiting.delete(id);writeScore(h,val==='x'?{s:0,ok:false,why:'선생님: 무효'}:{s:+val,ok:true,why:'선생님 판정'})}
-function adminAuto(){if((ui.route!=='admin'&&ui.route!=='bot')||!isAdmin()||!S||!S.turn)return;if(picking()){if(hiddenW()){setS(s=>{s.turn.picked=1});return}if(now()>=S.turn.pickEnd&&!ui.autoPick){ui.autoPick=S.turn.key;const t=S.turn;const ws=((S.envs&&S.envs[S.env[t.team]])||[]);const used=(S.log||[]).filter(x=>x.team===t.team).map(x=>x.hidden);const left=ws.filter(w=>!used.includes(w));const w=left[Math.floor(Math.random()*left.length)];if(w)NET.setIfEmpty(`${base()}/hidden/${t.key}`,{w,by:'시간 초과 자동 선택'}).then(()=>toast('시간이 끝나서 히든 워드를 자동으로 골랐어요.')).finally(()=>{setTimeout(()=>{ui.autoPick=''},3000)})}return}if(S.phase!=='hint'||ui.ending)return;const d=(R.done||{})['s'+S.stage];if(d)endHint(d);else if(now()>=S.deadline)endHint('time')}
+function adminAuto(){if((ui.route!=='admin'&&ui.route!=='bot')||!isAdmin()||!S||!S.turn)return;if(picking()){if(hiddenW()){setS(s=>{s.turn.picked=1});return}if(now()>=S.turn.pickEnd&&!ui.autoPick){ui.autoPick=S.turn.key;const t=S.turn;const ws=((S.envs&&S.envs[S.env[t.team]])||[]);const used=(S.log||[]).filter(x=>x.team===t.team).map(x=>x.hidden);const left=ws.filter(w=>!used.includes(w));const w=left[Math.floor(Math.random()*left.length)];if(w)NET.setIfEmpty(`${base()}/hidden/${t.key}`,{w,by:'시간 초과 자동 선택'}).then(()=>toast('시간이 끝나서 히든 워드를 자동으로 골랐어요.')).finally(()=>{setTimeout(()=>{ui.autoPick=''},3000)})}return}if(S.phase==='guess'&&now()>=S.deadline+1500&&ui.autoJudged!==S.turn.key+'-'+S.stage&&hiddenW()){ui.autoJudged=S.turn.key+'-'+S.stage;judge();return}if(S.phase!=='hint'||ui.ending)return;const d=(R.done||{})['s'+S.stage];if(d)endHint(d);else if(now()>=S.deadline)endHint('time')}
 
 /* ---------- 학생 행동 ---------- */
 async function joinCheck(p){const pin=norm(typeof p==='string'?p:($('#jpin')&&$('#jpin').value));if(!/^\d{4}$/.test(pin))return toast('PIN 4자리를 입력해 주세요.');if(FB())await NET.anon();let jn=null;try{jn=await NET.once('rooms/'+pin+'/join')}catch(e){}if(!jn||!jn.open)return toast('그 PIN의 방이 없어요. 선생님 화면의 PIN을 확인해 주세요.');ui.join={pin,team:null,name:'',cfg:{names:jn.names||[],teams:jn.teams||(jn.names||[]).length,mode:jn.mode||'all',taken:String(jn.taken||'').split(',').filter(x=>x!=='').map(Number)}};ui.key='';render()}
