@@ -323,7 +323,7 @@ const SETS={
   info:{name:'정보 교과',envs:[['키보드','프로그래머','데이터센터','코딩','버그'],['마우스','해커','컴퓨터실','검색','바이러스'],['모니터','유튜버','연구소','게임','클라우드'],['스피커','디자이너','공장','저장','창'],['로봇','선생님','교실','채팅','사과'],['프린터','기자','은행','암호','키'],['카메라','택배기사','우체국','통신','문자'],['드론','과학자','우주정거장','발명','칩'],['노트북','개발자','도서관','업로드','쿠키'],['태블릿','보안전문가','서버실','다운로드','메모리'],['이어폰','스트리머','방송국','녹화','채널'],['스마트폰','데이터분석가','편의점','결제','포트'],['USB','게임개발자','PC방','압축','트리'],['공유기','엔지니어','기지국','접속','웹'],['스캐너','사서','박물관','정렬','링크'],['키오스크','은행원','공항','인증','토큰'],['스마트워치','간호사','병원','측정','비트'],['헤드셋','게이머','오락실','시뮬레이션','레벨'],['전광판','기상캐스터','기상청','예측','모델'],['3D프린터','발명가','메이커스페이스','설계','블록'],['계산기','회계사','마트','정산','셀'],['로봇청소기','연구원','실험실','학습','버스'],['CCTV','경비원','주차장','감시','로그'],['전자칠판','학생','강당','발표','슬라이드']]},
   slang:{name:'중학생 신조어',envs:[['갓생','셀카','탕후루','킹정','현타'],['오운완','플렉스','마라탕','밤티','노잼'],['소확행','찐친','두쫀쿠','스불재','레전드'],['꾸안꾸','인싸','저메추','겉바속촉','찐텐'],['혼밥','남사친','맛도리','TMI','깜놀'],['혼코노','여사친','먹방','야르','꿀잼'],['불멍','금사빠','얼죽아','느좋','할많하않'],['존버','최애','아아','아자스','갓벽'],['뒷공부','입덕','단짠','난리자베스','핫플'],['추구미','탈덕','분좋카','완내스','꿀팁'],['집콕','덕질','럭키비키','알잘딱깔센','딸깍'],['텅장','성덕','갑분싸','뇌피셜','플리'],['꿀잠','영크크','중꺾마','별다줄','고인물'],['인생샷','과몰입','국룰','멘붕','텐션']]}
 };
-const DEF=()=>({teams:7,names:['1팀','2팀','3팀','4팀','5팀','6팀','7팀'],set:'show',custom:'',rounds:2,double:true,hintSec:120,maxHints:10,guessSec:60,th:95,pieces:1,reveal:'near'});
+const DEF=()=>({teams:7,names:['1팀','2팀','3팀','4팀','5팀','6팀','7팀'],set:'show',custom:'',rounds:2,double:true,hintSec:120,maxHints:10,guessSec:60,th:95,pieces:1,reveal:'best'});
 const ACTIVE=['ready','hint','revealing','reveal','guess','judge'];
 const app=document.getElementById('app');
 const $=s=>document.querySelector(s);
@@ -516,7 +516,7 @@ async function endHint(reason){
     const top=hs.find(h=>h.s>=th);let rv=null;
     const best=()=>{const b=hs.reduce((a,x)=>x.s>a.s?x:a);return{stage:st,word:b.w,score:b.s,src:'best'}};
     if(top)rv={stage:st,word:top.w,score:top.s,src:'hint',no:hs.indexOf(top)+1};
-    else if(S.cfg.reveal==='best'&&hs.length)rv=best();
+    else if(S.cfg.reveal!=='easy'&&hs.length)rv=best();
     else{setS(s=>{s.phase='revealing';s.turn.stageScores['s'+st]=scs;s.turn.endReason=reason});const ex=[...hintList().map(h=>h.w),...S.turn.reveals.map(r=>r.word)];const r=hid?await nearest(norm(hid),ex):null;rv=r?{stage:st,word:r.word,score:r.score,src:'near'}:hs.length?best():{stage:st,word:'(없음)',score:0,src:'none'}}
     setS(s=>{s.phase='reveal';s.turn.stageScores['s'+st]=scs;s.turn.endReason=reason;s.turn.reveals.push(rv)});sfx.reveal();
   }finally{ui.ending=false}
@@ -624,7 +624,7 @@ function vSetup(){
 <label><span>즉시 종료 기준(%)</span><input type="number" min="80" max="99" data-cfg="th" value="${c.th}"></label>
 <label><span>라운드 수</span><select data-cfg="rounds"><option value="2" ${c.rounds===2?'selected':''}>2라운드 (방송)</option><option value="1" ${c.rounds===1?'selected':''}>1라운드</option></select></label>
 <label><span>팀별 시작 피스</span><input type="number" min="0" max="10" data-cfg="pieces" value="${c.pieces}"></label>
-<label style="grid-column:1/-1"><span>95% 미달 때 공개할 단어</span><select data-cfg="reveal"><option value="near" ${c.reveal!=='best'?'selected':''}>히든 워드와 가장 가까운 단어 (기본)</option><option value="best" ${c.reveal==='best'?'selected':''}>출제 팀 힌트 중 유사도가 가장 높은 단어</option></select></label>
+<label style="grid-column:1/-1"><span>95% 미달 때 공개할 단어</span><select data-cfg="reveal"><option value="best" ${c.reveal!=='easy'?'selected':''}>출제 팀 힌트 중 유사도가 가장 높은 단어 (방송 규칙)</option><option value="easy" ${c.reveal==='easy'?'selected':''}>히든 워드와 가장 가까운 단어 (쉬운 모드)</option></select></label>
 <label class="chk"><input type="checkbox" data-cfg="double" ${c.double?'checked':''}> 2라운드 점수 2배</label></div></section>
 <section class="card sec"><h3>봉투</h3><div class="fields"><label style="grid-column:1/-1"><span>단어 세트</span><select data-cfg="set">${Object.entries(SETS).map(([k,v])=>`<option value="${k}" ${c.set===k?'selected':''}>${esc(v.name)}</option>`).join('')}<option value="custom" ${c.set==='custom'?'selected':''}>직접 입력</option></select></label></div>
 <p class="mute">봉투 ${envs.length}개 · 팀 ${n}개 ${envs.length<n?'<span class="warn">— 봉투가 모자라요</span>':''} · 단어 사전에 있는 봉투 단어 ${dictCover}/${envs.flat().length}개</p>
@@ -695,7 +695,7 @@ function vStudent(){
   if(ph==='turnEnd')return head+`<section class="reveal"><span class="lbl">${esc(tn(t.team))}의 히든 워드</span><span class="w">${esc(t.hidden)}</span><span class="stagelbl">${esc(turnResult(t))}</span></section><section class="card" style="margin-top:14px"><h3>출제 팀이 낸 힌트</h3>${hintTable(t)}</section>`+strip();
   if(setter){
     const hw=hiddenW();
-    if(!hw&&ph==='ready'&&S.stage===1){if(ui.pickKey!==t.key){ui.pickKey=t.key;ui.pick=''}const w=(S.envs&&S.envs[S.env[me.team]])||[];const used=(S.log||[]).filter(x=>x.team===me.team).map(x=>x.hidden);return head+top+`<section class="card sec"><p class="kick">우리 팀 출제 차례!</p><h2>${S.round}라운드 히든 워드를 골라요</h2><p class="mute">팀원과 상의해서 하나를 고르세요. 먼저 결정한 사람의 선택이 적용돼요. 다른 팀이 화면을 보지 않게!</p><div class="words">${w.map(x=>`<button class="wbtn ${ui.pick===x?'on':''}" data-pick="${esc(x)}" ${used.includes(x)?'disabled':''}>${esc(x)}</button>`).join('')}</div><button class="btn pri xl" data-act="lock" ${ui.pick?'':'disabled'}>이 단어로 결정</button></section><section class="card"><h3>출제 전략</h3><p class="mute" style="margin-top:6px">힌트 단어는 다른 팀에게 가려지고 유사도만 보여요. ${S.cfg.th}% 이상 힌트가 나오면 그 단어가 공개되고 바로 끝나요. 끝까지 ${S.cfg.th}%를 못 넘기면 ${S.cfg.reveal==='best'?'낸 힌트 중 가장 높은 단어가 공개돼요':'히든 워드와 가장 가까운 단어가 대신 공개돼요(엄청 쉬운 단서!)'}.</p></section>`}
+    if(!hw&&ph==='ready'&&S.stage===1){if(ui.pickKey!==t.key){ui.pickKey=t.key;ui.pick=''}const w=(S.envs&&S.envs[S.env[me.team]])||[];const used=(S.log||[]).filter(x=>x.team===me.team).map(x=>x.hidden);return head+top+`<section class="card sec"><p class="kick">우리 팀 출제 차례!</p><h2>${S.round}라운드 히든 워드를 골라요</h2><p class="mute">팀원과 상의해서 하나를 고르세요. 먼저 결정한 사람의 선택이 적용돼요. 다른 팀이 화면을 보지 않게!</p><div class="words">${w.map(x=>`<button class="wbtn ${ui.pick===x?'on':''}" data-pick="${esc(x)}" ${used.includes(x)?'disabled':''}>${esc(x)}</button>`).join('')}</div><button class="btn pri xl" data-act="lock" ${ui.pick?'':'disabled'}>이 단어로 결정</button></section><section class="card"><h3>출제 전략</h3><p class="mute" style="margin-top:6px">힌트 단어는 다른 팀에게 가려지고 유사도만 보여요. ${S.cfg.th}% 이상 힌트가 나오면 그 단어가 공개되고 바로 끝나요. 끝까지 ${S.cfg.th}%를 못 넘기면 ${S.cfg.reveal!=='easy'?'낸 힌트 중 유사도가 가장 높은 단어 하나가 공개돼요':'히든 워드와 가장 가까운 단어가 대신 공개돼요(엄청 쉬운 단서!)'}.</p></section>`}
     const secret=`<div class="secret"><div><p class="mute" style="font-size:14px">우리 팀 히든 워드</p><span class="w">${esc(hw||'?')}</span></div><span class="mute">아무도 못 맞히면 +${S.stage*m}점</span></div>`;
     const done=(R.done||{})['s'+S.stage];
     let body;
@@ -719,7 +719,7 @@ function vRules(){return `<section class="card rules"><p class="kick">방송 규
 <li>자신의 히든 워드는 숨기고 상대의 히든 워드는 맞히는 게임. 2라운드, 라운드마다 모든 팀이 한 번씩 출제. 순서는 추첨.</li>
 <li>고유명사가 아닌 명사 5개가 든 봉투에서 1라운드 히든 워드 1개, 2라운드엔 남은 4개 중 1개를 골라요.</li>
 <li>출제 팀은 한글 명사로 힌트를 내요. 힌트 단어는 가려지고 유사도만 공개. 차수마다 최대 10개.</li>
-<li>95%를 넘는 힌트가 나오면 즉시 끝나고 그 단어가 공개돼요. 끝까지 못 넘기면 히든 워드와 가장 가까운 단어가 공개돼요.</li>
+<li>95%를 넘는 힌트가 나오면 즉시 끝나고 그 단어가 공개돼요. 끝까지 못 넘기면 그 차수에 낸 힌트 중 유사도가 가장 높은 단어 하나가 공개돼요.</li>
 <li>나머지 팀은 답을 동시에 공개. 피스 1개로 답 하나 추가(한 히든 워드에 1개).</li>
 <li>맞힌 팀 +1, 그 턴 끝. 아무도 못 맞히면 출제 팀이 1차 +1, 2차 +2, 3차 +3 (최대 3번).</li>
 <li>2라운드는 점수 2배. 1·2위 생활동, 3~5위 감옥동, 최하위 탈락.</li></ol></section>
