@@ -228,6 +228,7 @@ code{background:var(--p2);padding:1px 6px;border-radius:6px;font-size:.92em}
 .steps{padding-left:22px;display:grid;gap:8px}
 .shorturl{font:44px Jua;color:#e0457b;letter-spacing:.5px;margin:8px 0 0;line-height:1.15;word-break:keep-all;text-shadow:3px 3px 0 #ffd3e2}@media(max-width:600px){.shorturl{font-size:30px}}
 .kick.px{font:16px "Galmuri11","Silkscreen",monospace;letter-spacing:2px;padding:3px 14px}.shorturl{font-family:"Galmuri11","Silkscreen",monospace!important;font-weight:700}.hero .shorturl{display:inline-block;white-space:nowrap;margin-top:14px}.shorturl{max-width:100%}div>.shorturl,.grid2 .shorturl{white-space:normal;overflow-wrap:anywhere;word-break:break-all;font-size:clamp(24px,5.5vw,44px)}
+.subnav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:-4px 0 14px}.subnav a{font:15px "Jua",sans-serif;color:var(--ink);text-decoration:none;padding:6px 14px;border:2px solid var(--line);border-radius:999px;background:#fff;box-shadow:2px 2px 0 var(--line)}.subnav a.on{background:var(--yel)}
 </style>
 </head>
 <body>
@@ -597,7 +598,7 @@ async function sendAnswer(){
 }
 
 /* ---------- 공통 조각 ---------- */
-function nav(r){const links=[['rules','규칙'],['','학생용'],['admin','교사용']];if(r==='bot'||r==='monitor')r='admin';return `<nav class="nav"><a href="#" class="brand">${bot()}히든 <i>워드</i></a><div class="links">${links.map(([k,l])=>`<a href="#${k}" class="${r===k?'on':''}">${l}</a>`).join('')}</div></nav>`}
+function nav(r){const links=[['rules','규칙'],['','학생용'],['admin','교사용']];const r0=r;if(r==='bot'||r==='monitor')r='admin';const sub=r==='admin'&&isAdmin()?`<div class="subnav">${[['admin','🎮 진행판'],['bot','🤖 유사도봇'],['monitor','🖥️ 모니터']].map(([k,l])=>`<a href="#${k}" class="${r0===k?'on':''}">${l}</a>`).join('')}</div>`:'';return `<nav class="nav"><a href="#" class="brand">${bot()}히든 <i>워드</i></a><div class="links">${links.map(([k,l])=>`<a href="#${k}" class="${r===k?'on':''}">${l}</a>`).join('')}</div></nav>${sub}`}
 function netLine(){if(netErr)return `<p class="netbad">${esc(netErr)}</p>`;if(NET&&NET.kind==='fb'&&!NET.connected)return '<p class="netbad">서버에 연결하는 중… (인터넷 연결을 확인해 주세요)</p>';if(NET&&NET.kind==='mock')return '<p class="netbad">체험 모드: 이 컴퓨터의 브라우저 창끼리만 연결돼요. <button class="btn sm" data-act="mockOff">체험 모드 끄기</button></p>';return''}
 function strip(){const sc=scores(),pc=pieces();return `<div class="strip">${S.order.map(t=>`<div class="team ${S.turn&&S.turn.team===t?'setter':''}"><span class="nm">${esc(tn(t))}</span><span class="sc">${sc[t]}</span>${S.cfg.mode==='show'?`<span class="pcs">피스 ${pc[t]}</span>`:''}</div>`).join('')}</div>`}
 function hbar(timer){const t=S.turn,m=mult(t);return `<div class="hbar"><div class="hinfo"><span class="pill">${S.round}세트${m>1?' · 점수 2배':''}</span><span class="pill alt">${S.stage}라운드 힌트</span><span>출제 <b>${esc(tn(t.team))}</b></span></div>${timer?'<div class="timer" id="timer">--:--</div>':''}</div>`}
