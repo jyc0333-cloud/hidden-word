@@ -809,7 +809,7 @@ function studentKey(){
 function adminKey(){if(!NET)return'nonet';if(FB()&&!NET.authReady)return'authwait';if(!isAdmin())return'login|'+(NET.user?NET.user.uid:'');if(ui.view==='archive')return'ar|'+(ui.archive?Object.keys(ui.archive).length:'-')+'|'+ui.arDel;if(!ADM.pin||!S)return'room|'+ADM.pin;if(S.phase==='setup')return'setup|'+ui.rev+'|'+S.gid+'|'+S.order.join()+'|'+S.pin;return[S.phase,S.turn?S.turn.key:'',S.stage,ui.menu,ui.sound,ui.secret,S.phase==='guess'?'':S.ts,ui.ending].join('|')}
 function render(){
   const r=['admin','monitor','rules','setup','bot'].includes(ui.route)?ui.route:'';
-  const key=r+'|'+(r==='bot'?(isAdmin()?'a':'n')+((S&&S.turn&&hiddenW())||'')+'|'+(S&&S.turn?hintList().filter(h=>!h.scored).map(h=>h.w).join(','):''):r==='admin'?adminKey():r==='monitor'?'m'+adminKey():r===''?studentKey():'');
+  const key=(NET&&NET.connected?'c':'d')+(netErr?'e':'')+r+'|'+(r==='bot'?(isAdmin()?'a':'n')+((S&&S.turn&&hiddenW())||'')+'|'+(S&&S.turn?hintList().filter(h=>!h.scored).map(h=>h.w).join(','):''):r==='admin'?adminKey():r==='monitor'?'m'+adminKey():r===''?studentKey():'');
   if(key!==ui.key){ui.key=key;const body=r==='admin'?vAdmin():r==='monitor'?vMonitor():r==='rules'?vRules():r==='bot'?vBot():r==='setup'?vSetupWizard():vStudent();app.innerHTML=nav(r)+body+'<p class="foot">수업용 팬메이드 재현 · 방송 화면·로고는 쓰지 않았어요</p>';ui.seenKey='';const f=$('#bin')||$('#jpin');if(f&&r==='')f.focus()}
   patch(r);
 }
