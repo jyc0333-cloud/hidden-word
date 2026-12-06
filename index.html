@@ -328,7 +328,7 @@ const SETS={
   slang:{name:'중학생 신조어',envs:[['갓생','셀카','탕후루','킹정','현타'],['오운완','플렉스','마라탕','밤티','노잼'],['소확행','찐친','두쫀쿠','스불재','레전드'],['꾸안꾸','인싸','저메추','겉바속촉','찐텐'],['혼밥','남사친','맛도리','TMI','깜놀'],['혼코노','여사친','먹방','야르','꿀잼'],['불멍','금사빠','얼죽아','느좋','할많하않'],['존버','최애','아아','아자스','갓벽'],['뒷공부','입덕','단짠','난리자베스','핫플'],['추구미','탈덕','분좋카','완내스','꿀팁'],['집콕','덕질','럭키비키','알잘딱깔센','딸깍'],['텅장','성덕','갑분싸','뇌피셜','플리'],['꿀잠','영크크','중꺾마','별다줄','고인물'],['인생샷','과몰입','국룰','멘붕','텐션']]}
 };
 const SHORT='bit.ly/2026히든워드';
-const DEF=()=>({teams:7,names:['1팀','2팀','3팀','4팀','5팀','6팀','7팀'],set:'show',custom:'',rounds:2,double:false,hintSec:60,maxHints:5,guessSec:30,th:90,pieces:0,reveal:'best',mode:'class'});
+const DEF=()=>({teams:7,names:['1팀','2팀','3팀','4팀','5팀','6팀','7팀'],set:'show',custom:'',rounds:2,double:false,hintSec:60,maxHints:5,guessSec:30,th:90,pieces:0,reveal:'best',mode:'class',joinMode:'all'});
 const ACTIVE=['ready','hint','revealing','reveal','guess','judge'];
 const app=document.getElementById('app');
 const $=s=>document.querySelector(s);
@@ -421,7 +421,7 @@ function syncSubs(){
   if(!pin||(isAdminRoute()&&!adm)||!['','admin','monitor','bot'].includes(ui.route)){for(const k of Object.keys(subs))sub(k,null);S=null;return}
   const b='rooms/'+pin;
   sub('state',b+'/state',v=>{S=v?safeParse(v):null;syncSubs();changed()});
-  sub('players',adm?b+'/players':null,v=>{R.players=v||{};changed()});
+  sub('players',adm?b+'/players':null,v=>{R.players=v||{};if(adm){const tk=[...new Set(Object.values(R.players).map(p=>p.t))].sort((a,c)=>a-c).join(',');if(tk!==ui.lastTaken){ui.lastTaken=tk;NET.set(b+'/join/taken',tk).catch(()=>{})}}changed()});
   const t=S&&S.turn,tk=t&&ACTIVE.concat('turnEnd').includes(S.phase)?t.key:null;
   const setterMe=!adm&&me&&t&&t.team===me.team;const full=adm||setterMe;
   sub('scores',tk?`${b}/scores/${tk}`:null,v=>{R.scores=v||{};changed()});
@@ -506,12 +506,12 @@ const sfx={score:()=>tone(880,.14,'triangle',.08),hot:()=>{tone(523,.2,'square',
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(ui.tt);ui.tt=setTimeout(()=>t.hidden=true,3600)}
 
 /* ---------- 관리자 진행 ---------- */
-function writeS(n){n.ts=now();S=n;const b=base();NET.set(b+'/state',JSON.stringify(n));const sk=n.turn&&ACTIVE.concat('turnEnd').includes(n.phase)?'t'+n.turn.team:'';if(sk!==ui.lastSK){ui.lastSK=sk;NET.set(b+'/setterK',sk)}const jn=JSON.stringify(n.cfg.names.slice(0,n.cfg.teams));if(jn!==ui.lastJoin){ui.lastJoin=jn;NET.set(b+'/join',{open:true,names:n.cfg.names.slice(0,n.cfg.teams),teams:n.cfg.teams})}syncSubs();changed()}
+function writeS(n){n.ts=now();S=n;const b=base();NET.set(b+'/state',JSON.stringify(n));const sk=n.turn&&ACTIVE.concat('turnEnd').includes(n.phase)?'t'+n.turn.team:'';if(sk!==ui.lastSK){ui.lastSK=sk;NET.set(b+'/setterK',sk)}const jn=JSON.stringify([n.cfg.names.slice(0,n.cfg.teams),n.cfg.joinMode||'all']);if(jn!==ui.lastJoin){ui.lastJoin=jn;NET.set(b+'/join',{open:true,names:n.cfg.names.slice(0,n.cfg.teams),teams:n.cfg.teams,mode:n.cfg.joinMode||'all',taken:ui.lastTaken||''})}syncSubs();changed()}
 function archiveNow(){if(!S||!S.pin)return;const id=S.pin+'_'+S.gid,rec={at:now(),pin:S.pin,state:JSON.stringify(S),players:R.players||{}};sendSheet(id,rec);return NET.set('archive/'+id,rec).catch(()=>toast('기록 보관에 실패했어요.'))}
 async function closeRoom(){await archiveNow();await NET.set('rooms/'+ADM.pin,null);ADM.pin=null;lsSet('adminPin',null);for(const k of Object.keys(subs))sub(k,null);S=null;ui.menu='';ui.lastSK=ui.lastJoin=undefined;ui.key='';render();toast('방을 닫고 기록을 기록 보관소에 저장했어요.')}
 const withS=(st,f)=>{const o=S;S=st;try{return f()}finally{S=o}};
 function setS(f){const n=clone(S);f(n);writeS(n)}
-async function createRoom(){let pin;for(let i=0;i<20;i++){pin=String(1000+Math.floor(Math.random()*9000));if(!(await NET.once('rooms/'+pin+'/state')))break}ADM.pin=pin;lsSet('adminPin',pin);ui.rev++;ui.lastSK=ui.lastJoin=undefined;writeS({pin,gid:rid(),cfg:(S&&S.cfg)||DEF(),phase:'setup',order:[],env:[],envs:null,adj:[],padj:[],log:[],round:1,ti:0,stage:1,deadline:0,turn:null})}
+async function createRoom(){let pin;for(let i=0;i<20;i++){pin=String(1000+Math.floor(Math.random()*9000));if(!(await NET.once('rooms/'+pin+'/state')))break}ADM.pin=pin;lsSet('adminPin',pin);ui.rev++;ui.lastSK=ui.lastJoin=undefined;ui.lastTaken='';writeS({pin,gid:rid(),cfg:(S&&S.cfg)||DEF(),phase:'setup',order:[],env:[],envs:null,adj:[],padj:[],log:[],round:1,ti:0,stage:1,deadline:0,turn:null})}
 function resetGame(){ui.rev++;ui.menu='';writeS({pin:ADM.pin,gid:rid(),cfg:S.cfg,phase:'setup',order:[],env:[],envs:null,adj:[],padj:[],log:[],round:1,ti:0,stage:1,deadline:0,turn:null})}
 function startGame(){
   const c=S.cfg,n=c.teams,envs=envList(c);
@@ -574,8 +574,8 @@ function manualScore(id,val){const h=hintList().find(x=>x.id===id);if(!h||!S.tur
 function adminAuto(){if((ui.route!=='admin'&&ui.route!=='bot')||!isAdmin()||!S||S.phase!=='hint'||ui.ending||!S.turn)return;const d=(R.done||{})['s'+S.stage];if(d)endHint(d);else if(now()>=S.deadline)endHint('time')}
 
 /* ---------- 학생 행동 ---------- */
-async function joinCheck(){const pin=norm($('#jpin')&&$('#jpin').value);if(!/^\d{4}$/.test(pin))return toast('PIN 4자리를 입력해 주세요.');if(FB())await NET.anon();let jn=null;try{jn=await NET.once('rooms/'+pin+'/join')}catch(e){}if(!jn||!jn.open)return toast('그 PIN의 방이 없어요. 선생님 화면의 PIN을 확인해 주세요.');ui.join={pin,team:null,name:'',cfg:{names:jn.names||[],teams:jn.teams||(jn.names||[]).length}};ui.key='';render()}
-async function joinDone(){const j=ui.join;const name=norm($('#jname')&&$('#jname').value).slice(0,10);if(!name)return toast('이름(닉네임)을 써 주세요.');if(j.team==null)return toast('팀을 골라 주세요.');if(FB())await NET.anon();try{await NET.set(`rooms/${j.pin}/players/${myId()}`,{n:name,t:j.team,tk:'t'+j.team,at:now()})}catch(e){return toast('참가하지 못했어요. 방이 닫혔는지 확인해 주세요.')}me={pin:j.pin,team:j.team,name};ssSet('me',me);ui.join={pin:'',team:null,name:''};ui.key='';syncSubs();render()}
+async function joinCheck(){const pin=norm($('#jpin')&&$('#jpin').value);if(!/^\d{4}$/.test(pin))return toast('PIN 4자리를 입력해 주세요.');if(FB())await NET.anon();let jn=null;try{jn=await NET.once('rooms/'+pin+'/join')}catch(e){}if(!jn||!jn.open)return toast('그 PIN의 방이 없어요. 선생님 화면의 PIN을 확인해 주세요.');ui.join={pin,team:null,name:'',cfg:{names:jn.names||[],teams:jn.teams||(jn.names||[]).length,mode:jn.mode||'all',taken:String(jn.taken||'').split(',').filter(x=>x!=='').map(Number)}};ui.key='';render()}
+async function joinDone(){const j=ui.join;const name=norm($('#jname')&&$('#jname').value).slice(0,10);if(!name)return toast(j.cfg&&j.cfg.mode==='rep'?'대표 이름을 써 주세요.':'이름(닉네임)을 써 주세요.');if(j.team==null)return toast('팀을 골라 주세요.');if(FB())await NET.anon();if(j.cfg&&j.cfg.mode==='rep'){let tk='';try{tk=String((await NET.once('rooms/'+j.pin+'/join/taken'))||'')}catch(e){}const taken=tk.split(',').filter(x=>x!=='').map(Number);if(taken.includes(j.team)&&!(me&&me.pin===j.pin&&me.team===j.team)){j.cfg.taken=taken;ui.key='';render();return toast('이 팀은 이미 대표가 들어왔어요.')}}try{await NET.set(`rooms/${j.pin}/players/${myId()}`,{n:name,t:j.team,tk:'t'+j.team,at:now()})}catch(e){return toast('참가하지 못했어요. 방이 닫혔는지 확인해 주세요.')}me={pin:j.pin,team:j.team,name};ssSet('me',me);ui.join={pin:'',team:null,name:''};ui.key='';syncSubs();render()}
 function leave(){if(me&&myId())NET.set(`rooms/${me.pin}/players/${myId()}`,null).catch(()=>{});me=null;ssSet('me',null);syncSubs();S=null;ui.key='';render()}
 async function lockHidden(){if(!ui.pick||!S||!S.turn)return;const ok=await NET.setIfEmpty(`${base()}/hidden/${S.turn.key}`,{w:ui.pick,by:me.name});if(!ok)toast('팀원이 먼저 골랐어요.');ui.pick=''}
 async function sendHint(){
@@ -655,7 +655,7 @@ function vSetup(){
   return `<div class="grid2" style="margin-bottom:16px;align-items:center"><div><p class="kick">진행판 · 게임 준비</p><h2>학생들은 접속 주소에서 PIN을 입력해요</h2><p class="shorturl">${esc(SHORT)}</p><p class="mute" style="margin-top:2px;word-break:break-all;font-size:13px">${esc(url)}</p></div><div class="pinbox"><span class="mute">PIN</span><span class="pin">${esc(S.pin)}</span></div></div>
 <section class="card sec" style="margin-bottom:16px"><h3>접속한 학생</h3>${roster()}</section>
 <div class="grid2">
-<section class="card sec"><h3>팀</h3><div class="fields"><label><span>팀 수</span><select data-cfg="teams">${[3,4,5,6,7,8].map(v=>`<option ${v===n?'selected':''}>${v}</option>`).join('')}</select></label></div><div class="tnames">${c.names.map((nm,i)=>`<label class="tname"><span>${i+1}</span><input data-name="${i}" value="${esc(nm)}" maxlength="12" aria-label="${i+1}번 팀 이름"></label>`).join('')}</div><p class="mute" style="font-size:14px">팀 이름은 학생 화면에도 그대로 보여요.</p></section>
+<section class="card sec"><h3>팀</h3><div class="fields"><label><span>팀 수</span><select data-cfg="teams">${[3,4,5,6,7,8].map(v=>`<option ${v===n?'selected':''}>${v}</option>`).join('')}</select></label><label><span>참가 방식</span><select data-cfg="joinMode"><option value="all" ${c.joinMode!=='rep'?'selected':''}>모든 학생 참가</option><option value="rep" ${c.joinMode==='rep'?'selected':''}>대표 학생 참가 (팀당 1명)</option></select></label></div>${c.joinMode==='rep'?'<p class="mute" style="font-size:14px;margin-bottom:6px">팀마다 대표 1명만 들어올 수 있어요. 노트북 한 대로 팀이 함께 참여해요.</p>':''}<div class="tnames">${c.names.map((nm,i)=>`<label class="tname"><span>${i+1}</span><input data-name="${i}" value="${esc(nm)}" maxlength="12" aria-label="${i+1}번 팀 이름"></label>`).join('')}</div><p class="mute" style="font-size:14px">팀 이름은 학생 화면에도 그대로 보여요.</p></section>
 <section class="card sec"><h3>규칙</h3><div class="row"><button class="btn sm" data-act="preset" data-p="class" ${c.mode!=='show'?'style="background:var(--yel)"':''}>수업용 (1분 · 30초 · 90%)</button><button class="btn sm" data-act="preset" data-p="show" ${c.mode==='show'?'style="background:var(--yel)"':''}>방송 원본 (15분 · 5분 · 95%)</button></div><div class="fields">
 <label><span>힌트 제시 시간(분)</span><input type="number" min="0.5" max="30" step="0.5" data-cfg="hintSec" value="${c.hintSec/60}"></label>
 <label><span>정답 작성 시간(분)</span><input type="number" min="0.5" max="10" step="0.5" data-cfg="guessSec" value="${c.guessSec/60}"></label>
@@ -717,7 +717,7 @@ function vJoin(){
   const j=ui.join;
   if(!j.pin)return netLine()+`<header class="hero">${bot()}<p class="kick px">HIDDEN WORD</p><h1 class="title">히든 <b>워드</b></h1><p class="shorturl" style="text-align:center">${esc(SHORT)}</p></header><form id="pinf" class="join card"><h2 style="text-align:center">PIN 번호를 입력하세요</h2><input id="jpin" class="pinin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"><button class="btn pri xl">입장</button></form>`;
   const cfg=j.cfg||DEF();
-  return netLine()+`<form id="namef" class="join card"><p class="kick">PIN ${esc(j.pin)}</p><h2>이름과 팀을 골라요</h2><input id="jname" maxlength="10" placeholder="이름 또는 닉네임" autocomplete="off"><div class="tpick">${cfg.names.slice(0,cfg.teams).map((nm,i)=>`<button type="button" data-team="${i}" class="${j.team===i?'on':''}">${esc(tfmt(i,nm))}</button>`).join('')}</div><button class="btn pri xl">참가하기</button><button type="button" class="btn sm" data-act="joinBack">PIN 다시 입력</button></form>`;
+  return netLine()+`<form id="namef" class="join card"><p class="kick">PIN ${esc(j.pin)}</p><h2>이름과 팀을 골라요</h2><input id="jname" maxlength="10" placeholder="${cfg.mode==='rep'?'대표 이름':'이름 또는 닉네임'}" autocomplete="off">${cfg.mode==='rep'?'<p class="mute" style="font-size:14px;margin:-4px 0 4px">팀마다 대표 1명만 들어와요. 우리 팀 노트북으로 들어와 주세요.</p>':''}<div class="tpick">${cfg.names.slice(0,cfg.teams).map((nm,i)=>`<button type="button" data-team="${i}" class="${j.team===i?'on':''}" ${cfg.mode==='rep'&&(cfg.taken||[]).includes(i)?'disabled style="opacity:.45"':''}>${esc(tfmt(i,nm))}${cfg.mode==='rep'&&(cfg.taken||[]).includes(i)?'<small style="display:block;font-size:11px">입장 완료</small>':''}</button>`).join('')}</div><button class="btn pri xl">참가하기</button><button type="button" class="btn sm" data-act="joinBack">PIN 다시 입력</button></form>`;
 }
 function mebar(){return `<div class="mebar"><span>PIN ${esc(me.pin)} · <b style="color:var(--red)">${esc(S?tn(me.team):'')}</b> · ${esc(me.name)}</span><button class="btn sm" data-act="leave">나가기</button></div>`}
 function vStudent(){
@@ -961,7 +961,7 @@ app.addEventListener('change',e=>{if(e.target&&e.target.dataset&&e.target.datase
     if(k==='teams'){ui.rev++;const n=clampInt(v,3,8,7);c.teams=n;c.names=[...Array(n)].map((_,i)=>c.names[i]||((i+1)+'팀'));s.order=[];s.env=[]}
     else if(k==='hintSec'||k==='guessSec'){const x=parseFloat(v);c[k]=Number.isFinite(x)&&x>0?Math.max(15,Math.round(x*60)):c[k]}
     else if(k==='maxHints')c.maxHints=clampInt(v,1,10,10);else if(k==='th')c.th=clampInt(v,50,99,95);else if(k==='pieces')c.pieces=clampInt(v,0,10,1);else if(k==='rounds')c.rounds=clampInt(v,1,2,2);
-    else if(k==='double')c.double=!!v;else if(k==='set'){ui.rev++;c.set=v;s.env=[]}else if(k==='reveal')c.reveal=v==='best'?'best':'near';else if(k==='custom'){ui.rev++;c.custom=String(v).slice(0,4000)}});return}
+    else if(k==='double')c.double=!!v;else if(k==='joinMode'){ui.rev++;c.joinMode=v==='rep'?'rep':'all'}else if(k==='set'){ui.rev++;c.set=v;s.env=[]}else if(k==='reveal')c.reveal=v==='best'?'best':'near';else if(k==='custom'){ui.rev++;c.custom=String(v).slice(0,4000)}});return}
   if(el.dataset.name!=null){const i=+el.dataset.name;setS(s=>{s.cfg.names[i]=String(el.value).trim().slice(0,12)||((i+1)+'팀')});return}
   if(el.dataset.env!=null){ui.rev++;const t=+el.dataset.env;setS(s=>{s.env=s.env.length?s.env:Array(s.cfg.teams).fill(null);s.env[t]=el.value===''?null:+el.value})}
 });
