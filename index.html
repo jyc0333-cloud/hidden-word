@@ -56,7 +56,7 @@ label{display:block}
 .hero .bot{width:clamp(96px,12vw,140px);animation:bob 2.4s ease-in-out infinite}
 .title{font:clamp(60px,11vw,140px)/1 "Jua",sans-serif;color:var(--ink);text-shadow:4px 4px 0 var(--red2),8px 8px 0 var(--soft)}
 .title b{color:var(--red);font-weight:400}
-.sub{font:clamp(14px,1.6vw,18px) "Silkscreen",monospace;color:var(--mute);margin-top:6px}
+.sub{font:clamp(14px,1.6vw,18px) "Galmuri11","Silkscreen",monospace;color:var(--mute);margin-top:6px}
 .lead{max-width:640px;margin:14px auto 0;font-size:18px}
 .modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:8px 0 20px}
 .mode{display:block;padding:20px;border-radius:20px;background:#fff;border:3px solid var(--line);text-decoration:none;box-shadow:5px 5px 0 var(--line);transition:transform .15s}
@@ -72,10 +72,10 @@ label{display:block}
 .chk input{width:22px;height:22px;min-height:0;accent-color:var(--red)}
 .tnames{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .tname{display:flex;align-items:center;gap:8px}
-.tname span{font:16px "Silkscreen",monospace;color:var(--red);width:18px}
+.tname span{font:16px "Galmuri11","Silkscreen",monospace;color:var(--red);width:18px}
 .order{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .order li{display:grid;grid-template-columns:34px minmax(0,1fr) 150px;align-items:center;gap:10px;padding:8px 10px;border:2px solid var(--line);border-radius:14px;background:var(--p2)}
-.order i{font:20px "Silkscreen",monospace;color:var(--red);font-style:normal;text-align:center}
+.order i{font:20px "Galmuri11","Silkscreen",monospace;color:var(--red);font-style:normal;text-align:center}
 .order .dup{background:var(--yel)}
 .drawbox{font:clamp(20px,2.4vw,28px) "Jua";min-height:40px}
 details{border:2px dashed var(--line);border-radius:14px;padding:12px 14px;background:var(--p2)}
@@ -88,7 +88,7 @@ summary{cursor:pointer;font:18px "Jua";min-height:28px}
 .hinfo{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font:clamp(20px,2.2vw,26px) "Jua",sans-serif}
 .pill{padding:3px 14px;border-radius:999px;background:var(--red);color:#fff;font-size:.8em;border:2px solid var(--line)}
 .pill.alt{background:var(--sky);color:var(--ink)}
-.timer{font:clamp(40px,5.6vw,70px)/1 "Silkscreen",monospace;padding:8px 18px;background:#fff;border:3px solid var(--line);border-radius:16px;box-shadow:4px 4px 0 var(--line)}
+.timer{font:clamp(40px,5.6vw,70px)/1 "Galmuri11","Silkscreen",monospace;padding:8px 18px;background:#fff;border:3px solid var(--line);border-radius:16px;box-shadow:4px 4px 0 var(--line)}
 .timer.low{color:#fff;background:var(--red);animation:blink 1s steps(2) infinite}
 .timer.over{color:var(--mute);font-size:clamp(26px,3vw,36px);font-family:"Jua"}
 .stagecard{text-align:center;padding:clamp(24px,4.5vw,56px) 20px;border:3px solid var(--line);border-radius:26px;background:linear-gradient(180deg,#fff,#fff4f9);box-shadow:6px 6px 0 var(--line);display:grid;gap:14px;justify-items:center}
@@ -100,11 +100,11 @@ summary{cursor:pointer;font:18px "Jua";min-height:28px}
 .hintgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
 .track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .slot{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 18px 18px;min-height:88px;background:#fff;border:3px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:4px 4px 0 var(--soft)}
-.slot::after{content:"95";position:absolute;left:95%;bottom:8px;transform:translateX(-50%);font:9px "Silkscreen";color:var(--red)}
+.slot::after{content:"95";position:absolute;left:95%;bottom:8px;transform:translateX(-50%);font:9px "Galmuri11","Silkscreen";color:var(--red)}
 .slot::before{content:"";position:absolute;left:95%;bottom:0;width:3px;height:8px;background:var(--red)}
-.slot .no{font:16px "Silkscreen",monospace;color:var(--mute);background:var(--p2);border-radius:10px;padding:6px 0;text-align:center}
+.slot .no{font:16px "Galmuri11","Silkscreen",monospace;color:var(--mute);background:var(--p2);border-radius:10px;padding:6px 0;text-align:center}
 .slot .mask{font:22px "Jua";color:#d5c8df;letter-spacing:.25em;overflow:hidden;white-space:nowrap}
-.slot .pct{font:clamp(32px,4vw,50px)/1 "Silkscreen",monospace}
+.slot .pct{font:clamp(32px,4vw,50px)/1 "Galmuri11","Silkscreen",monospace}
 .slot .bar{position:absolute;left:0;bottom:0;height:8px;width:0;background:currentColor;transition:width .8s cubic-bezier(.2,.8,.2,1)}
 .slot.empty{background:repeating-linear-gradient(45deg,#fff,#fff 10px,#fdf5fa 10px,#fdf5fa 20px)}
 .slot.empty .pct{color:#e4d8ea}
@@ -115,23 +115,23 @@ summary{cursor:pointer;font:18px "Jua";min-height:28px}
 .side{display:grid;gap:12px}
 .stat{padding:14px 16px;border:3px solid var(--line);border-radius:16px;background:var(--sky)}
 .stat+.stat{background:var(--mint)}
-.stat b{display:block;font:32px/1.15 "Silkscreen",monospace}
+.stat b{display:block;font:32px/1.15 "Galmuri11","Silkscreen",monospace}
 .stat small{font:16px "Jua"}
 .clues{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
 .clue{padding:5px 14px;border-radius:999px;background:var(--yel);border:2px solid var(--line);font:20px "Jua"}
 .clue small{color:var(--mute);margin-right:4px;font-size:14px}
 .prev{font-size:15px;color:var(--mute)}
-.prev b{font:14px "Silkscreen";margin-right:6px;color:var(--ink)}
+.prev b{font:14px "Galmuri11","Silkscreen";margin-right:6px;color:var(--ink)}
 .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:20px}
 .team{display:grid;gap:2px;padding:10px 14px;border:3px solid var(--line);border-radius:16px;background:#fff;box-shadow:3px 3px 0 var(--soft)}
 .team.setter{background:var(--red2);box-shadow:3px 3px 0 var(--red)}
 .team .nm{font:17px "Jua";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.team .sc{font:32px/1.1 "Silkscreen",monospace}
+.team .sc{font:32px/1.1 "Galmuri11","Silkscreen",monospace}
 .team .pcs{font-size:14px;color:var(--mute)}
 .reveal{text-align:center;padding:clamp(26px,5vw,56px) 20px;border:4px solid var(--line);border-radius:28px;background:radial-gradient(circle at 50% 40%,#fff 0,#fff 40%,var(--red2) 100%);box-shadow:7px 7px 0 var(--line);display:grid;gap:10px;justify-items:center;animation:flip .8s cubic-bezier(.2,.8,.2,1)}
 .reveal .lbl{font:19px "Jua";background:#fff;border:2px solid var(--line);border-radius:999px;padding:3px 16px}
 .reveal .w{font:clamp(64px,11vw,140px)/1.05 "Jua",sans-serif;word-break:keep-all;color:var(--ink);text-shadow:5px 5px 0 var(--sky)}
-.reveal .s{font:clamp(34px,5vw,56px)/1 "Silkscreen",monospace;color:var(--red)}
+.reveal .s{font:clamp(34px,5vw,56px)/1 "Galmuri11","Silkscreen",monospace;color:var(--red)}
 .gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .gcard{display:grid;gap:8px;padding:14px;border:3px solid var(--line);border-radius:18px;background:#fff;box-shadow:4px 4px 0 var(--soft)}
 .gcard b{font:21px "Jua"}
@@ -148,14 +148,14 @@ summary{cursor:pointer;font:18px "Jua";min-height:28px}
 .banner.bad{color:var(--red)}
 .tbl{width:100%;border-collapse:collapse;font-size:17px}
 .tbl th,.tbl td{padding:8px 10px;border-bottom:2px dashed var(--soft);text-align:left}
-.tbl td.n{text-align:right;font:16px "Silkscreen"}
+.tbl td.n{text-align:right;font:16px "Galmuri11","Silkscreen"}
 .tbl th{color:var(--mute);font-weight:400;font-size:15px}
 .rank{display:grid;gap:10px}
 .rk{display:grid;grid-template-columns:56px minmax(0,1fr) 90px 110px;align-items:center;gap:12px;padding:12px 18px;border:3px solid var(--line);border-radius:18px;background:#fff;box-shadow:4px 4px 0 var(--soft)}
 .rk:first-child{background:var(--yel)}
-.rk .r{font:28px "Silkscreen";color:var(--mute)}
+.rk .r{font:28px "Galmuri11","Silkscreen";color:var(--mute)}
 .rk .nm{font:26px "Jua"}
-.rk .s{font:30px "Silkscreen";text-align:right}
+.rk .s{font:30px "Galmuri11","Silkscreen";text-align:right}
 .rk .h{font:17px "Jua";text-align:center;padding:5px 10px;border-radius:999px;border:2px solid var(--line)}
 .h-live{background:var(--mint)}.h-jail{background:var(--lav)}.h-out{background:var(--red);color:#fff}
 .menu{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding-top:14px;border-top:3px dashed var(--soft)}
@@ -180,16 +180,16 @@ summary{cursor:pointer;font:18px "Jua";min-height:28px}
 .hlist li.x .hw{text-decoration:line-through}
 .hlist .hw{font:22px "Jua"}
 .hlist .why{display:block;font:14px "Gowun Dodum";color:var(--mute)}
-.hlist .hs{font:24px "Silkscreen"}
-.hlist .st{font:13px "Silkscreen";color:var(--mute)}
+.hlist .hs{font:24px "Galmuri11","Silkscreen"}
+.hlist .st{font:13px "Galmuri11","Silkscreen";color:var(--mute)}
 .msg{min-height:24px;color:#c9701c;font-weight:700}
 .labres{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;padding:20px;border:3px solid var(--line);border-radius:20px;background:#fff;min-height:120px;box-shadow:5px 5px 0 var(--soft)}
-.labres .s{font:clamp(52px,8vw,90px)/1 "Silkscreen",monospace}
+.labres .s{font:clamp(52px,8vw,90px)/1 "Galmuri11","Silkscreen",monospace}
 .meter{height:14px;border-radius:999px;background:var(--p2);border:2px solid var(--line);position:relative;overflow:hidden;margin-top:10px}
 .meter i{position:absolute;inset:0 auto 0 0;background:currentColor;transition:width .8s}
 .scale{display:grid;gap:6px;margin-top:10px}
 .scale div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px}
-.scale b{font:15px "Silkscreen"}
+.scale b{font:15px "Galmuri11","Silkscreen"}
 .rules ol{padding-left:22px;display:grid;gap:8px;margin:12px 0 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;padding:12px 18px;border-radius:16px;background:var(--yel);border:3px solid var(--line);box-shadow:4px 4px 0 var(--line);font:18px "Jua";max-width:min(92vw,560px);text-align:center}
 .spin{width:110px}
@@ -206,9 +206,9 @@ summary{cursor:pointer;font:18px "Jua";min-height:28px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .pinbox{display:grid;justify-items:center;gap:6px;padding:18px;border:3px solid var(--line);border-radius:22px;background:var(--yel);box-shadow:5px 5px 0 var(--line)}
-.pinbox .pin{font:clamp(56px,9vw,110px)/1 "Silkscreen",monospace;letter-spacing:.08em}
+.pinbox .pin{font:clamp(56px,9vw,110px)/1 "Galmuri11","Silkscreen",monospace;letter-spacing:.08em}
 .join{max-width:480px;margin:0 auto;display:grid;gap:14px}
-.join .pinin{font:44px "Silkscreen",monospace;text-align:center;letter-spacing:.2em;min-height:80px;border-width:3px;border-radius:18px}
+.join .pinin{font:44px "Galmuri11","Silkscreen",monospace;text-align:center;letter-spacing:.2em;min-height:80px;border-width:3px;border-radius:18px}
 .tpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .tpick button{min-height:70px;border-radius:16px;border:3px solid var(--line);background:#fff;font:22px "Jua";cursor:pointer;box-shadow:3px 3px 0 var(--line);color:var(--ink)}
 .tpick button.on{background:var(--red);color:#fff}
@@ -227,7 +227,7 @@ summary{cursor:pointer;font:18px "Jua";min-height:28px}
 code{background:var(--p2);padding:1px 6px;border-radius:6px;font-size:.92em}
 .steps{padding-left:22px;display:grid;gap:8px}
 .shorturl{font:44px Jua;color:#e0457b;letter-spacing:.5px;margin:8px 0 0;line-height:1.15;word-break:keep-all;text-shadow:3px 3px 0 #ffd3e2}@media(max-width:600px){.shorturl{font-size:30px}}
-.kick.px{font:16px "Silkscreen",monospace;letter-spacing:2px;padding:3px 14px}.shorturl{font-family:"Galmuri11","Silkscreen",monospace!important;font-weight:700}.hero .shorturl{display:inline-block;white-space:nowrap;margin-top:14px}
+.kick.px{font:16px "Galmuri11","Silkscreen",monospace;letter-spacing:2px;padding:3px 14px}.shorturl{font-family:"Galmuri11","Silkscreen",monospace!important;font-weight:700}.hero .shorturl{display:inline-block;white-space:nowrap;margin-top:14px}.shorturl{white-space:nowrap;max-width:100%}
 </style>
 </head>
 <body>
@@ -752,15 +752,15 @@ function vRules(){const md=S&&S.cfg?(S.cfg.mode==='show'?'show':'class'):'';cons
 .rules .hl-p{background:linear-gradient(transparent 55%,#ffd3e2 55%)}.rules .hl-b{background:linear-gradient(transparent 55%,#cfe8ff 55%)}.rules .hl-m{background:linear-gradient(transparent 55%,#c9f2df 55%)}
 .rules .u{text-decoration:underline wavy #ff6b9d;text-underline-offset:4px}
 .rules .pk{color:#e0457b;font-weight:700}.rules .bl{color:#2f7fd1;font-weight:700}.rules .gn{color:#2a9d6e;font-weight:700}.rules .rd{color:#d8343c;font-weight:700}
-.rules .sub{font-size:14px;color:#8a7f99;margin:-2px 0 8px}.rules .chip{display:inline-block;font-size:13px;padding:2px 9px;border-radius:999px;border:2px solid #3b2f4a;margin:2px 4px 2px 0;background:#fff}
-.rules .rnow{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#ff6b9d;color:#fff;vertical-align:middle;margin-left:6px}
+.rules .rsub{font:14px "Gowun Dodum",sans-serif;color:#8a7f99;margin:-2px 0 8px}.rules .chip{display:inline-block;font:13px "Galmuri11","Gowun Dodum",sans-serif;padding:2px 9px;border-radius:999px;border:2px solid #3b2f4a;margin:2px 4px 2px 0;background:#fff}
+.rules .rnow{display:inline-block;font:12px "Galmuri11","Gowun Dodum",sans-serif;padding:2px 8px;border-radius:999px;background:#ff6b9d;color:#fff;vertical-align:middle;margin-left:6px}
 .rules h3{font:20px Jua;margin:14px 0 4px}
 </style>
 <section class="card rules"><p class="kick">공통 규칙</p><h2>히든 워드란?</h2>
 <p style="font-size:17px;margin:6px 0 10px">우리 팀 <mark>히든 워드는 숨기고</mark>, 다른 팀 <mark class="hl-b">히든 워드는 맞히는</mark> 게임이에요.</p>
 <h3>🎮 진행 순서</h3><ol>
 <li><b>출제 순서</b>는 추첨으로 정해요. <span class="u">한 세트 동안 모든 팀이 한 번씩</span> 출제해요.</li>
-<li>출제 팀은 <b>봉투에 든 명사 5개</b> 중 하나를 히든 워드로 골라요. <span class="sub">(1세트에 1개, 2세트엔 남은 4개 중 1개)</span></li>
+<li>출제 팀은 <b>봉투에 든 명사 5개</b> 중 하나를 히든 워드로 골라요. <span class="rsub">(1세트에 1개, 2세트엔 남은 4개 중 1개)</span></li>
 <li>히든 워드 하나로 <mark>최대 3라운드</mark>까지 진행해요.</li>
 <li>라운드마다 출제 팀이 <b>한글 명사</b>로 힌트를 내면, <span class="bl">AI가 바로 유사도(%)를 매겨요.</span></li>
 <li>나머지 팀은 공개된 힌트를 보고 <b>동시에 정답</b>을 써요.</li></ol>
@@ -769,18 +769,18 @@ function vRules(){const md=S&&S.cfg?(S.cfg.mode==='show'?'show':'class'):'';cons
 <li>아무도 못 맞히면 출제 팀이 점수를 얻고 다음 라운드로 가요.<br><span class="chip">1라운드 <span class="pk">+1</span></span><span class="chip">2라운드 <span class="pk">+2</span></span><span class="chip">3라운드 <span class="pk">+3</span></span></li>
 <li>2세트 점수 2배는 <span class="u">선택 규칙</span>이에요. 진행판 규칙 칸에서 켜고 끌 수 있어요.${dbl}</li></ol></section>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px">
-<section class="card rules"><h2>🏫 수업용${tag('class')}</h2><p class="sub"><span class="chip">힌트 1분</span><span class="chip">정답 30초</span><span class="chip">힌트 5개</span><span class="chip">기준 90%</span></p><ol>
+<section class="card rules"><h2>🏫 수업용${tag('class')}</h2><p class="rsub"><span class="chip">힌트 1분</span><span class="chip">정답 30초</span><span class="chip">힌트 5개</span><span class="chip">기준 90%</span></p><ol>
 <li><mark class="hl-m">힌트 단어와 유사도는 모두 공개</mark>돼요.</li>
 <li><span class="pk">90% 이상</span> 힌트가 나오면 <b>힌트 제시 끝!</b> 바로 정답 쓰기로 넘어가요.</li>
 <li>힌트 <b>5개</b>를 다 낼 때까지 90%를 못 넘기면 <span class="rd">출제 실패</span><br>→ <span class="u">나머지 팀 모두 +1점</span>, 그 히든 워드는 끝나요.</li>
 <li>💡 <mark>적은 힌트로 빨리 90%를 넘길수록</mark> 출제 팀이 유리해요.</li>
 <li>피스는 없어요. 정답은 <b>팀마다 1개</b>만 써요.</li></ol></section>
-<section class="card rules"><h2>📺 방송용${tag('show')}</h2><p class="sub"><span class="chip">힌트 15분</span><span class="chip">정답 5분</span><span class="chip">힌트 10개</span><span class="chip">기준 95%</span></p><ol>
+<section class="card rules"><h2>📺 방송용${tag('show')}</h2><p class="rsub"><span class="chip">힌트 15분</span><span class="chip">정답 5분</span><span class="chip">힌트 10개</span><span class="chip">기준 95%</span></p><ol>
 <li><mark class="hl-m">힌트 단어와 유사도는 모두 공개</mark>돼요.</li>
 <li><span class="pk">95% 이상</span> 힌트가 나오면 <b>힌트 제시 끝!</b> 정답 쓰기로 넘어가요.</li>
 <li>10개를 다 내거나 시간이 끝나도 95%를 못 넘기면, 실패 없이 <b>그대로 정답 쓰기</b>로 넘어가요.</li>
-<li>팀마다 <b>피스 1개</b>. 피스를 쓰면 정답을 <span class="u">하나 더</span> 쓸 수 있어요. <span class="sub">(한 히든 워드에 1번)</span></li>
-<li><span class="sub">⏰ 시간이 길어서 수업 1차시에는 맞지 않아요.</span></li></ol></section></div>
+<li>팀마다 <b>피스 1개</b>. 피스를 쓰면 정답을 <span class="u">하나 더</span> 쓸 수 있어요. <span class="rsub">(한 히든 워드에 1번)</span></li>
+<li><span class="rsub">⏰ 시간이 길어서 수업 1차시에는 맞지 않아요.</span></li></ol></section></div>
 <section class="card rules" style="margin-top:14px"><h2>🤖 AI 판정 &amp; 금지 힌트</h2><ol>
 <li>힌트를 내면 <span class="bl">AI(Gemini)가 실시간으로</span> 유사도를 판정하고, <b>이유</b>도 함께 보여 줘요.</li>
 <li>AI가 잠깐 답하지 못하면 <b>다른 무료 모델로 자동 재시도</b>해요. 그래도 안 되면 선생님이 <mark class="hl-p">유사도봇</mark>으로 확인하고 점수를 줘요.</li>
@@ -809,7 +809,7 @@ function studentKey(){
   return k.join('|');
 }
 function adminKey(){if(!NET)return'nonet';if(FB()&&!NET.authReady)return'authwait';if(!isAdmin())return'login|'+(NET.user?NET.user.uid:'');if(ui.view==='archive')return'ar|'+(ui.archive?Object.keys(ui.archive).length:'-')+'|'+ui.arDel;if(!ADM.pin||!S)return'room|'+ADM.pin;if(S.phase==='setup')return'setup|'+ui.rev+'|'+S.gid+'|'+S.order.join()+'|'+S.pin;return[S.phase,S.turn?S.turn.key:'',S.stage,ui.menu,ui.sound,ui.secret,S.phase==='guess'?'':S.ts,ui.ending].join('|')}
-function fitHero(){const t=$('.hero .title'),u=$('.hero .shorturl');if(!t||!u)return;u.style.fontSize='40px';const tw=t.getBoundingClientRect().width,uw=u.getBoundingClientRect().width;if(tw&&uw)u.style.fontSize=Math.max(14,Math.floor(40*tw/uw*10)/10)+'px'}
+function fitHero(){$$('.shorturl').forEach(u=>{const hero=u.closest('.hero');const box=u.parentElement;u.style.fontSize='40px';u.style.display='inline-block';const uw=u.getBoundingClientRect().width;if(!uw)return;const avail=box.clientWidth-4;let target=hero&&$('.hero .title')?Math.min($('.hero .title').getBoundingClientRect().width,avail):Math.min(avail,uw*1.1);u.style.fontSize=Math.max(12,Math.min(hero?90:44,Math.floor(40*target/uw*10)/10))+'px'})}
 try{document.fonts&&document.fonts.ready.then(fitHero);addEventListener('resize',fitHero)}catch(e){}
 function render(){
   const r=['admin','monitor','rules','setup','bot'].includes(ui.route)?ui.route:'';
