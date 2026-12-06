@@ -227,7 +227,7 @@ summary{cursor:pointer;font:18px "Jua";min-height:28px}
 code{background:var(--p2);padding:1px 6px;border-radius:6px;font-size:.92em}
 .steps{padding-left:22px;display:grid;gap:8px}
 .shorturl{font:44px Jua;color:#e0457b;letter-spacing:.5px;margin:8px 0 0;line-height:1.15;word-break:keep-all;text-shadow:3px 3px 0 #ffd3e2}@media(max-width:600px){.shorturl{font-size:30px}}
-.kick.px{font:16px "Galmuri11","Silkscreen",monospace;letter-spacing:2px;padding:3px 14px}.shorturl{font-family:"Galmuri11","Silkscreen",monospace!important;font-weight:700}.hero .shorturl{display:inline-block;white-space:nowrap;margin-top:14px}.shorturl{white-space:nowrap;max-width:100%}
+.kick.px{font:16px "Galmuri11","Silkscreen",monospace;letter-spacing:2px;padding:3px 14px}.shorturl{font-family:"Galmuri11","Silkscreen",monospace!important;font-weight:700}.hero .shorturl{display:inline-block;white-space:nowrap;margin-top:14px}.shorturl{max-width:100%}div>.shorturl,.grid2 .shorturl{white-space:normal;overflow-wrap:anywhere;word-break:break-all;font-size:clamp(24px,5.5vw,44px)}
 </style>
 </head>
 <body>
@@ -809,8 +809,8 @@ function studentKey(){
   return k.join('|');
 }
 function adminKey(){if(!NET)return'nonet';if(FB()&&!NET.authReady)return'authwait';if(!isAdmin())return'login|'+(NET.user?NET.user.uid:'');if(ui.view==='archive')return'ar|'+(ui.archive?Object.keys(ui.archive).length:'-')+'|'+ui.arDel;if(!ADM.pin||!S)return'room|'+ADM.pin;if(S.phase==='setup')return'setup|'+ui.rev+'|'+S.gid+'|'+S.order.join()+'|'+S.pin;return[S.phase,S.turn?S.turn.key:'',S.stage,ui.menu,ui.sound,ui.secret,S.phase==='guess'?'':S.ts,ui.ending].join('|')}
-function fitHero(){$$('.shorturl').forEach(u=>{const hero=u.closest('.hero');const box=u.parentElement;u.style.fontSize='40px';u.style.display='inline-block';const uw=u.getBoundingClientRect().width;if(!uw)return;const avail=box.clientWidth-4;let target=hero&&$('.hero .title')?Math.min($('.hero .title').getBoundingClientRect().width,avail):Math.min(avail,uw*1.1);u.style.fontSize=Math.max(12,Math.min(hero?90:44,Math.floor(40*target/uw*10)/10))+'px'})}
-try{document.fonts&&document.fonts.ready.then(fitHero);addEventListener('resize',fitHero)}catch(e){}
+function fitHero(){$$('.hero .shorturl').forEach(u=>{const hero=u.closest('.hero');const box=u.parentElement;u.style.fontSize='40px';u.style.display='inline-block';const uw=u.getBoundingClientRect().width;if(!uw)return;const avail=box.clientWidth-4;let target=hero&&$('.hero .title')?Math.min($('.hero .title').getBoundingClientRect().width,avail):Math.min(avail,uw*1.1);u.style.fontSize=Math.max(12,Math.min(hero?90:44,Math.floor(40*target/uw*10)/10))+'px'})}
+try{document.fonts&&document.fonts.ready.then(fitHero);document.fonts&&document.fonts.load('40px Galmuri11','bit.ly/2026히든워드').then(fitHero);document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',fitHero);addEventListener('resize',fitHero)}catch(e){}
 function render(){
   const r=['admin','monitor','rules','setup','bot'].includes(ui.route)?ui.route:'';
   const key=(NET&&NET.connected?'c':'d')+(netErr?'e':'')+r+'|'+(r==='bot'?(isAdmin()?'a':'n')+((S&&S.turn&&hiddenW())||'')+'|'+(S&&S.turn?hintList().filter(h=>!h.scored).map(h=>h.w).join(','):''):r==='admin'?adminKey():r==='monitor'?'m'+adminKey():r===''?studentKey():'');
