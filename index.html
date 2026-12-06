@@ -954,7 +954,7 @@ app.addEventListener('click',e=>{
   const fl=e.target.closest('[data-flip]');if(fl){flip(+fl.dataset.flip);return}
   const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]&&!a.disabled){e.preventDefault();ACT[a.dataset.act](a)}
 });
-app.addEventListener('change',e=>{
+app.addEventListener('change',e=>{if(e.target&&e.target.dataset&&e.target.dataset.arsel!=null){const id=e.target.dataset.arsel,sel=ui.arSel||(ui.arSel=new Set());e.target.checked?sel.add(id):sel.delete(id);if(ui.arDel==='__sel')ui.arDel='';ui.key='';render();return}
   const el=e.target;
   if(el.id==='gpc'){const b=$('#ga2');if(b){b.hidden=!el.checked;if(el.checked)b.focus()}return}
   if(el.dataset.cfg){const k=el.dataset.cfg,v=el.type==='checkbox'?el.checked:el.value;setS(s=>{const c=s.cfg;
