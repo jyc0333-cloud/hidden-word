@@ -232,6 +232,16 @@ code{background:var(--p2);padding:1px 6px;border-radius:6px;font-size:.92em}
 .pchip{font:inherit;font-size:13px;border:1.5px solid var(--line);border-radius:999px;background:#fff;padding:1px 8px;margin:2px 2px 0 0;cursor:pointer}.pchip:hover{background:var(--yel)}.pedit{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.pedit input,.pedit select{font:inherit;font-size:13px;padding:3px 6px;border:1.5px solid var(--line);border-radius:8px;min-width:0;max-width:100%}
 .limits{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:-4px 0 12px}.limits span{font-size:14px;padding:4px 10px;border:2px solid var(--line);border-radius:999px;background:#fff}.limits span b{font-family:"Galmuri11","Gowun Dodum",sans-serif;font-weight:700}.limits span.on{background:var(--yel);box-shadow:2px 2px 0 var(--line)}@media(max-width:600px){.limits span{font-size:12px;padding:3px 8px}}
 .clue.hot{background:#ffe0ea;border-color:#e0457b;font-weight:700}
+.celebrate{position:relative;overflow:hidden;text-align:center;padding:48px 18px 40px;border:4px solid var(--line);border-radius:28px;background:linear-gradient(160deg,#fff6fb,#fff1c9);box-shadow:6px 6px 0 var(--line)}
+.cel-title{font:clamp(36px,7vw,72px)/1.15 "Jua";color:#e0457b;text-shadow:4px 4px 0 #ffd3e2;margin:10px 0}
+.cel-sub{font:700 20px "Galmuri11","Gowun Dodum";color:var(--mute)}
+.cel-teams{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:8px 0}
+.cel-teams span{font:clamp(30px,6vw,60px) "Jua";padding:6px 22px;border:4px solid var(--line);border-radius:20px;background:#fff;box-shadow:4px 4px 0 var(--line);animation:pop .8s ease-out}
+.cel-score{font:700 22px "Galmuri11","Gowun Dodum";margin-top:12px}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{position:absolute;top:-20px;width:10px;height:14px;opacity:.9;animation:fall 3.2s linear infinite}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0)}100%{transform:translateY(520px) rotate(540deg)}}
+.rk .h:empty{display:none}
 </style>
 </head>
 <body>
@@ -501,7 +511,7 @@ const winners=j=>j.res.filter(r=>r.correct).map(r=>r.team);
 function scores(){const sc=Array(S.cfg.teams).fill(0);for(const t of allTurns()){const m=mult(t);for(const j of t.judges||[]){const w=winners(j);if(w.length)w.forEach(x=>sc[x]+=m);else sc[t.team]+=j.stage*m}}for(const a of S.adj||[])sc[a.t]+=a.p;return sc}
 function pieces(){const p=Array(S.cfg.teams).fill(S.cfg.pieces);for(const t of allTurns())for(const j of t.judges||[])for(const r of j.res)if(r.piece)p[r.team]--;for(const a of S.padj||[])p[a.t]+=a.p;return p}
 const pieceUsedThisTurn=t=>(S.turn&&S.turn.judges||[]).some(j=>j.res.some(r=>r.team===t&&r.piece));
-function ranking(){const sc=scores();const ids=S.order.slice().sort((a,b)=>sc[b]-sc[a]);const res=[];ids.forEach((t,i)=>res.push({t,s:sc[t],rank:i>0&&sc[t]===sc[ids[i-1]]?res[i-1].rank:i+1}));const last=res.length?res[res.length-1].rank:0;res.forEach(x=>x.home=x.rank<=2?'생활동':x.rank===last?'탈락':'감옥동');return res}
+function ranking(){const sc=scores();const ids=S.order.slice().sort((a,b)=>sc[b]-sc[a]);const res=[];ids.forEach((t,i)=>res.push({t,s:sc[t],rank:i>0&&sc[t]===sc[ids[i-1]]?res[i-1].rank:i+1}));const last=res.length?res[res.length-1].rank:0;res.forEach(x=>x.home=x.rank===1?'🍪 간식':'');return res}
 const mkTurn=(s,round,ti)=>({key:s.gid+'-'+round+'-'+ti,round,team:s.order[ti],judges:[],reveals:[],stageScores:{},hints:null,hidden:null,pickEnd:now()+((s.cfg.pickSec||30)*1000)});
 const hiddenW=()=>R.hidden&&R.hidden.w?R.hidden.w:null;
 function hintList(){const sc=R.scores||{};return Object.entries(R.hints||{}).map(([id,h])=>({id,w:h.w,st:h.st,at:h.at||0,by:h.by||'',...(sc[id]?{s:sc[id].s,ok:sc[id].ok,why:sc[id].why,scored:true}:{scored:false})})).sort((a,b)=>a.at-b.at)}
@@ -623,7 +633,8 @@ function prevScores(t,upto){let o='';for(let k=1;k<upto;k++){const a=(t.stageSco
 function slots(){let sl='';for(let i=0;i<S.cfg.maxHints;i++)sl+=`<div class="slot empty" id="sl${i}" data-th="${S.cfg.th}" style="--th:${S.cfg.th}%"><span class="no">${pad2(i+1)}</span><span class="mask">? ? ? ?</span><span class="pct">--</span><i class="bar"></i></div>`;return `<div class="track" id="track">${sl}</div>`}
 function revealCard(){const t=S.turn,rv=t.reveals[t.reveals.length-1];return `<p class="mute" style="text-align:center;margin-bottom:10px">${esc(REASON[t.endReason]||'')}</p><section class="reveal"><span class="lbl">${esc(SRCL[rv.src]||'')}${rv.no?` · ${rv.no}번 힌트`:''}</span><span class="w">${esc(rv.word)}</span><span class="s">${rv.score}%</span></section>`}
 function turnResult(t){const j=t.judges[t.judges.length-1];if(!j)return'진행 안 함';const w=winners(j);const m=mult(t);if(j.fail)return `${j.stage}라운드 출제 실패 — 나머지 팀 +${m}`;return w.length?`${j.stage}라운드에서 ${w.map(tn).join('·')} 정답 (+${m})`:`${t.judges.length}라운드까지 지킴 (출제 +${t.judges.reduce((a,x)=>a+x.stage,0)*m})`}
-function vBoard(title,sub,extra){const rk=ranking();return `<header style="text-align:center;margin-bottom:18px"><p class="kick">${sub}</p><h2 class="big">${title}</h2></header><div class="rank">${rk.map(x=>`<div class="rk"><span class="r">${x.rank}</span><span class="nm">${esc(tn(x.t))}</span><span class="s">${x.s}</span><span class="h ${x.home==='생활동'?'h-live':x.home==='감옥동'?'h-jail':'h-out'}">${x.home}</span></div>`).join('')}</div>${extra||''}`}
+function vCelebrate(adm){const rk=ranking();const top=rk.filter(x=>x.rank===1);const conf=[...Array(36)].map((_,i)=>`<i style="left:${(i*137)%100}%;animation-delay:${(i%9)*0.25}s;background:${['#ff6b9d','#ffd84d','#7ad7f0','#8fe3b0','#b79cff'][i%5]}"></i>`).join('');return `<section class="celebrate"><div class="confetti">${conf}</div><p class="kick">게임 종료</p><h2 class="cel-title">🎉 축하합니다!!!! 🎉</h2><p class="cel-sub">1등</p><div class="cel-teams">${top.map(x=>`<span>${esc(tn(x.t))}</span>`).join('')}</div><p class="cel-score">${top.length?top[0].s+'점':''} · 🍪 간식 획득!</p>${adm?'<button class="btn pri xl" data-act="showFinal" style="margin-top:18px">최종 결과 보기</button>':'<p class="mute" style="margin-top:14px">곧 최종 결과가 나와요!</p>'}</section>`}
+function vBoard(title,sub,extra){const rk=ranking();return `<header style="text-align:center;margin-bottom:18px"><p class="kick">${sub}</p><h2 class="big">${title}</h2></header><div class="rank">${rk.map(x=>`<div class="rk"><span class="r">${x.rank}</span><span class="nm">${esc(tn(x.t))}</span><span class="s">${x.s}</span><span class="h ${x.home?'h-live':''}">${x.home}</span></div>`).join('')}</div>${extra||''}`}
 function judgeCards(j,clickable){if(j.fail)return '';const w=winners(j);return `<div class="gcards">${j.res.map(r=>`<${clickable?`button class="gcard res ${r.correct?'yes':''}" data-flip="${r.team}"`:`div class="gcard res ${r.correct?'yes':''}"`}><b>${esc(tn(r.team))}</b>${r.answers.length?r.answers.map(a=>`<span class="ans ${r.correct&&w.length?'hit':''}">${esc(a)}</span>`).join(''):'<span class="ans mute">(답 없음)</span>'}<span class="badge">${r.correct?'정답':'오답'}${r.piece?' · 피스 사용':''}</span></${clickable?'button':'div'}>`).join('')}</div>`}
 function judgeBanner(j){const t=S.turn,w=winners(j),m=mult(t);if(j.fail)return `<p class="banner bad">출제 실패! ${S.cfg.maxHints}개 안에 ${S.cfg.th}%를 못 넘었어요 — 나머지 팀 모두 +${m}점</p>`;return `<p class="banner ${w.length?'good':'bad'}">${w.length?`정답! ${w.map(x=>esc(tn(x))).join(' · ')} +${m}점`:`아무도 못 맞혔어요 — ${esc(tn(t.team))} +${j.stage*m}점`}</p>`}
 function hintTable(t){const hs=t.hints||[];return hs.length||t.reveals.length?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>라운드</th><th>힌트</th><th>판정</th><th style="text-align:right">유사도</th></tr></thead><tbody>${hs.map(h=>`<tr><td>${h.stage}라운드</td><td><b>${esc(h.w)}</b>${h.ok?'':' <span class="mute">(무효)</span>'}${t.reveals.some(r=>r.src!=='near'&&r.word===h.w)?' <span style="color:var(--red)">공개</span>':''}</td><td class="mute">${esc(h.why)}</td><td class="n" style="color:${heat(h.s||0)}">${h.s==null?'-':h.s+'%'}</td></tr>`).join('')}${t.reveals.filter(r=>r.src==='near').map(r=>`<tr><td>${r.stage}라운드</td><td><b>${esc(r.word)}</b> <span style="color:var(--red)">가까운 단어 공개</span></td><td class="mute">95% 미달 페널티</td><td class="n" style="color:${heat(r.score)}">${r.score}%</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">기록된 힌트가 없어요.</p>'}
@@ -722,7 +733,7 @@ function vAdmin(){
   if(!NET)return vNoNet(true);if(FB()&&!NET.authReady)return `<section class="stagecard">${bot()}<p class="stagelbl">로그인 확인 중…</p></section>`;if(!isAdmin())return vLogin();if(ui.view==='archive')return vArchive();if(!ADM.pin||!S)return vRoomPick();
   if(S.phase==='setup')return vSetup();
   if(!S.turn&&ACTIVE.concat('turnEnd').includes(S.phase))return vSetup();
-  return({ready:vReady,hint:vHint,revealing:vRevealing,reveal:vReveal,guess:vGuess,judge:vJudge,turnEnd:vTurnEnd,roundEnd:()=>vBoard('1세트 종료','중간 순위',`<p class="stagelbl" style="text-align:center;margin-top:18px">${S.cfg.double?'2세트는 모든 승점이 2배예요. ':''}남은 단어 4개 중 새 히든 워드를 골라요.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri xl" data-act="round2">2세트 시작</button></div>`)+menu(),final:()=>vBoard('최종 결과','게임 종료','<p class="mute" style="text-align:center;margin-top:12px">방송 기준: 1·2위 생활동, 3~5위 감옥동, 최하위 탈락</p>')+menu()}[S.phase]||vSetup)();
+  return({ready:vReady,hint:vHint,revealing:vRevealing,reveal:vReveal,guess:vGuess,judge:vJudge,turnEnd:vTurnEnd,roundEnd:()=>vBoard('1세트 종료','중간 순위',`<p class="stagelbl" style="text-align:center;margin-top:18px">${S.cfg.double?'2세트는 모든 승점이 2배예요. ':''}남은 단어 4개 중 새 히든 워드를 골라요.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri xl" data-act="round2">2세트 시작</button></div>`)+menu(),final:()=>(S.finalShown?vBoard('최종 결과','게임 종료',''):vCelebrate(true))+menu()}[S.phase]||vSetup)();
 }
 function vMonitor(){if(!NET)return vNoNet(true);if(FB()&&!NET.authReady)return'';if(!isAdmin())return vLogin();if(!ADM.pin||!S)return vRoomPick();return `<section class="secretp" id="secretMon"></section><p class="mute" style="margin-top:10px">이 화면은 선생님 휴대폰이나 노트북 화면에 띄워 두세요. 판정 대기 힌트에 점수를 줄 수 있어요. 자동 판정은 진행판 화면이 열려 있어야 돌아가요.</p>`}
 
@@ -743,7 +754,7 @@ function vStudent(){
   const wait=m=>head+`<section class="stagecard">${bot()}<p class="stagelbl">${m}</p></section>`;
   if(ph==='setup')return wait(`${esc(tn(me.team))}으로 참가했어요! 선생님이 게임을 시작하면 바로 시작돼요.`);
   if(ph==='roundEnd')return head+vBoard('1세트 종료','중간 순위','')+`<p class="stagelbl" style="text-align:center;margin-top:14px">곧 2세트!${S.cfg.double?' 점수 2배예요.':''}</p>`;
-  if(ph==='final')return head+vBoard('최종 결과','게임 종료','');
+  if(ph==='final')return head+(S.finalShown?vBoard('최종 결과','게임 종료',''):vCelebrate(false));
   if(!t)return wait('잠시 기다려 주세요.');
   const setter=t.team===me.team,m=mult(t);
   const top=`<div class="hbar"><div class="hinfo"><span class="pill">${S.round}세트 · ${S.stage}라운드</span><span>출제 <b>${esc(tn(t.team))}</b></span></div><div class="timer" id="timer">--:--</div></div>${limits()}`;
@@ -918,6 +929,7 @@ function buildFile(){
 
 /* ---------- 이벤트 ---------- */
 const ACT={
+  showFinal:()=>setS(s=>{s.finalShown=1}),
   pEdit:a=>{ui.pedit=a.dataset.u||'';ui.key='';ui.rev++;render()},
   pSave:async a=>{const u=a.dataset.u,p=(R.players||{})[u];if(!p)return;const n=norm($('#pe_n').value).slice(0,10);const t=+$('#pe_t').value;if(!n)return toast('이름을 써 주세요.');try{await NET.set(`${base()}/players/${u}`,{...p,n,t,tk:'t'+t})}catch(e){return toast('바꾸지 못했어요.')}ui.pedit='';ui.key='';ui.rev++;render();toast('학생 정보를 고쳤어요.')},
   pKick:async a=>{const u=a.dataset.u;try{await NET.set(`${base()}/players/${u}`,null)}catch(e){return toast('내보내지 못했어요.')}ui.pedit='';ui.key='';ui.rev++;render();toast('학생을 내보냈어요. 다시 참가할 수 있어요.')},
