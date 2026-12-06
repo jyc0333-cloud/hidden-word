@@ -537,7 +537,7 @@ function round2(){setS(s=>{s.round=2;s.ti=0;s.stage=1;s.turn=mkTurn(s,2,0);s.pha
 const inflight=new Set(),waiting=new Set();
 async function writeScore(h,r){
   const tk=S.turn.key,b=base();
-  await NET.set(`${b}/scores/${tk}/${h.id}`,{w:S.cfg.mode==='show'?null:h.w,s:r.s,ok:!!r.ok,why:r.why||'',st:h.st,at:h.at||now()});
+  await NET.set(`${b}/scores/${tk}/${h.id}`,{w:h.w,s:r.s,ok:!!r.ok,why:r.why||'',st:h.st,at:h.at||now()});
   const done=R.done||{};if(done['s'+h.st])return;
   if(r.ok&&r.s>=S.cfg.th)return NET.set(`${b}/done/${tk}/s${h.st}`,'95');
   const oks=hintList().filter(x=>x.st===h.st&&(x.id===h.id?r.ok:(x.scored&&x.ok))).length;
@@ -657,7 +657,7 @@ function secretInner(){
   return o;
 }
 function vReady(){const t=S.turn,st=S.stage,m=mult(t),ps=players(t.team);return hbar(false)+`<section class="stagecard">${bot()}<p class="kick">${S.round}세트 · ${st}라운드 힌트 제시</p><h2 class="big">${esc(tn(t.team))} 출제</h2><p class="stagelbl">아무도 못 맞히면 출제 팀 +${st*m}점 · 맞힌 팀은 +${m}점</p><p class="mute">${ps.length?esc(ps.join(', '))+' — 각자 기기에서 히든 워드를 골라요':'이 팀에 접속한 학생이 없어요!'}</p><p id="boothStat" class="bstat"></p><button class="btn pri xl" data-act="startHint" id="startHint">힌트 제시 시작 · ${fmtMin(S.cfg.hintSec)}</button></section>${clues(t)}${prevScores(t,st)}`+strip()+menu()}
-function vHint(){const t=S.turn;return hbar(true)+`<div class="hintgrid">${slots()}<aside class="side"><div class="stat"><small>제시된 힌트</small><b id="hcount">0 / ${S.cfg.maxHints}</b></div><div class="stat"><small>최고 유사도</small><b id="hbest">--</b></div><p class="mute" id="pendNote" style="font-size:15px"></p><p class="mute" style="font-size:15px">${S.cfg.mode==='show'?`힌트 단어는 가려지고 유사도만 공개돼요. ${S.cfg.th}% 이상이 나오면 힌트 제시 끝! 못 넘기면 가장 높은 힌트 하나가 공개돼요.`:`힌트 단어와 유사도가 모두 공개돼요. ${S.cfg.th}% 이상이 나오면 힌트 제시 끝! ${S.cfg.maxHints}개 안에 못 넘기면 출제 실패(나머지 팀 +1).`}</p>${clues(t)}${prevScores(t,S.stage)}<button class="btn sm" data-act="forceEnd">힌트 제시 끝내기</button></aside></div>`+strip()+menu()}
+function vHint(){const t=S.turn;return hbar(true)+`<div class="hintgrid">${slots()}<aside class="side"><div class="stat"><small>제시된 힌트</small><b id="hcount">0 / ${S.cfg.maxHints}</b></div><div class="stat"><small>최고 유사도</small><b id="hbest">--</b></div><p class="mute" id="pendNote" style="font-size:15px"></p><p class="mute" style="font-size:15px">${S.cfg.mode==='show'?`힌트 단어와 유사도가 모두 공개돼요. ${S.cfg.th}% 이상이 나오면 힌트 제시 끝! 못 넘겨도 그대로 정답 쓰기로 넘어가요.`:`힌트 단어와 유사도가 모두 공개돼요. ${S.cfg.th}% 이상이 나오면 힌트 제시 끝! ${S.cfg.maxHints}개 안에 못 넘기면 출제 실패(나머지 팀 +1).`}</p>${clues(t)}${prevScores(t,S.stage)}<button class="btn sm" data-act="forceEnd">힌트 제시 끝내기</button></aside></div>`+strip()+menu()}
 function vRevealing(){return hbar(false)+`<section class="stagecard"><div class="spin">${bot()}</div><h2>${S.cfg.th}%를 넘는 힌트가 없었어요</h2><p class="stagelbl">히든 워드와 가장 가까운 단어를 고르는 중…</p>${ui.ending?'':'<button class="btn" data-act="retryReveal">다시 시도</button>'}</section>`+strip()}
 function vReveal(){const t=S.turn,scs=(t.stageScores['s'+S.stage]||[]);return hbar(false)+revealCard()+`<p class="prev" style="text-align:center;margin-top:12px"><b>${S.stage}라운드 유사도</b>${scs.join(' · ')||'힌트 없음'}</p>${t.reveals.length>1?clues({reveals:t.reveals.slice(0,-1)}):''}<div class="row" style="justify-content:center;margin-top:18px"><button class="btn pri xl" data-act="startGuess">정답 작성 시작 · ${fmtMin(S.cfg.guessSec)}</button></div>`+strip()+menu()}
 function vGuess(){const t=S.turn;return hbar(true)+clues(t)+`<p class="stagelbl" style="text-align:center;margin-bottom:14px">각 팀이 기기에서 답을 내는 중이에요</p><div class="gcards">${S.order.filter(x=>x!==t.team).map(x=>`<div class="gcard"><b>${esc(tn(x))}</b><span class="substat" id="sub${x}">작성 중…</span></div>`).join('')}</div><div class="row" style="justify-content:center;margin-top:18px"><button class="btn pri xl" data-act="judge">동시 공개</button></div>`+strip()+menu()}
@@ -695,7 +695,7 @@ function vStudent(){
   if(ph==='turnEnd')return head+`<section class="reveal"><span class="lbl">${esc(tn(t.team))}의 히든 워드</span><span class="w">${esc(t.hidden)}</span><span class="stagelbl">${esc(turnResult(t))}</span></section><section class="card" style="margin-top:14px"><h3>출제 팀이 낸 힌트</h3>${hintTable(t)}</section>`+strip();
   if(setter){
     const hw=hiddenW();
-    if(!hw&&ph==='ready'&&S.stage===1){if(ui.pickKey!==t.key){ui.pickKey=t.key;ui.pick=''}const w=(S.envs&&S.envs[S.env[me.team]])||[];const used=(S.log||[]).filter(x=>x.team===me.team).map(x=>x.hidden);return head+top+`<section class="card sec"><p class="kick">우리 팀 출제 차례!</p><h2>${S.round}세트 히든 워드를 골라요</h2><p class="mute">팀원과 상의해서 하나를 고르세요. 먼저 결정한 사람의 선택이 적용돼요. 다른 팀이 화면을 보지 않게!</p><div class="words">${w.map(x=>`<button class="wbtn ${ui.pick===x?'on':''}" data-pick="${esc(x)}" ${used.includes(x)?'disabled':''}>${esc(x)}</button>`).join('')}</div><button class="btn pri xl" data-act="lock" ${ui.pick?'':'disabled'}>이 단어로 결정</button></section><section class="card"><h3>출제 전략</h3><p class="mute" style="margin-top:6px">${S.cfg.mode==='show'?'힌트 단어는 다른 팀에게 가려지고 유사도만 보여요.':'힌트 단어와 유사도는 모든 팀에게 공개돼요.'} ${S.cfg.th}% 이상 힌트가 나오면 그 단어가 공개되고 바로 끝나요. ${S.cfg.mode==='show'?`끝까지 ${S.cfg.th}%를 못 넘기면 낸 힌트 중 가장 높은 단어 하나가 공개돼요.`:`${S.cfg.maxHints}개 안에 못 넘기면 출제 실패 — 나머지 팀이 모두 +1점이에요.`}</p></section>`}
+    if(!hw&&ph==='ready'&&S.stage===1){if(ui.pickKey!==t.key){ui.pickKey=t.key;ui.pick=''}const w=(S.envs&&S.envs[S.env[me.team]])||[];const used=(S.log||[]).filter(x=>x.team===me.team).map(x=>x.hidden);return head+top+`<section class="card sec"><p class="kick">우리 팀 출제 차례!</p><h2>${S.round}세트 히든 워드를 골라요</h2><p class="mute">팀원과 상의해서 하나를 고르세요. 먼저 결정한 사람의 선택이 적용돼요. 다른 팀이 화면을 보지 않게!</p><div class="words">${w.map(x=>`<button class="wbtn ${ui.pick===x?'on':''}" data-pick="${esc(x)}" ${used.includes(x)?'disabled':''}>${esc(x)}</button>`).join('')}</div><button class="btn pri xl" data-act="lock" ${ui.pick?'':'disabled'}>이 단어로 결정</button></section><section class="card"><h3>출제 전략</h3><p class="mute" style="margin-top:6px">힌트 단어와 유사도는 모든 팀에게 공개돼요. ${S.cfg.th}% 이상 힌트가 나오면 그 단어가 공개되고 바로 끝나요. ${S.cfg.mode==='show'?`끝까지 ${S.cfg.th}%를 못 넘겨도 실패는 없고, 그대로 정답 쓰기로 넘어가요.`:`${S.cfg.maxHints}개 안에 못 넘기면 출제 실패 — 나머지 팀이 모두 +1점이에요.`}</p></section>`}
     const secret=`<div class="secret"><div><p class="mute" style="font-size:14px">우리 팀 히든 워드</p><span class="w">${esc(hw||'?')}</span></div><span class="mute">아무도 못 맞히면 +${S.stage*m}점</span></div>`;
     const done=(R.done||{})['s'+S.stage];
     let body;
@@ -730,10 +730,10 @@ function vRules(){const md=S&&S.cfg?(S.cfg.mode==='show'?'show':'class'):'';cons
 <li>힌트를 <b>5개</b> 낼 때까지 90%를 못 넘기면 <b>출제 실패</b> — 나머지 팀 모두 +1점, 그 단어는 끝나요.</li>
 <li>그래서 적은 힌트로 빨리 90%를 넘길수록 출제 팀이 유리해요.</li></ol></section>
 <section class="card rules"><h2>📺 방송용${tag('show')}</h2><p class="mute">힌트 15분 · 정답 5분 · 힌트 10개 · 95%</p><ol>
-<li>힌트 단어는 <b>가려지고 유사도만</b> 공개돼요.</li>
-<li>95% 이상 힌트가 나오면 그 단어가 공개되고 힌트 제시 끝.</li>
-<li>10개를 다 내도(또는 시간이 끝나도) 95%를 못 넘기면, 그 라운드 힌트 중 <b>가장 높은 단어 하나</b>만 공개돼요.</li>
-<li>공개된 단어를 보고 나머지 팀이 정답을 써요.</li></ol></section></div>
+<li><b>힌트 단어와 유사도가 모두 공개</b>돼요.</li>
+<li>95% 이상 힌트가 나오면 힌트 제시 끝! 정답 쓰기로 넘어가요.</li>
+<li>10개를 다 내거나 시간이 끝나도 95%를 못 넘기면, 실패 없이 그대로 정답 쓰기로 넘어가요.</li>
+<li>시간이 길어서(15분) 수업 1차시에는 맞지 않아요.</li></ol></section></div>
 <section class="card rules" style="margin-top:14px"><h2>이 앱에서 정한 것</h2><ol>
 <li>힌트를 내면 <b>AI(Gemini)가 실시간으로</b> 히든 워드와의 유사도를 판정해요. 판정 이유도 함께 나와요.</li>
 <li>AI 연결이 잠깐 끊기거나 무료 사용량이 차면, 선생님이 진행판에서 직접 점수를 줄 수 있어요.</li>
