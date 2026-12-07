@@ -828,7 +828,7 @@ function vStudent(){
   if(ph==='hint')return head+top+aiBusy()+clues(t)+slots()+strip();
   if(ph==='revealing')return head+top+`<section class="stagecard"><div class="spin">${bot()}</div><p class="stagelbl">공개할 단어를 고르는 중…</p></section>`+strip();
   if(ph==='reveal')return head+top+revealCard()+clues(t)+strip();
-  if(ph==='guess'){const pc=pieces()[me.team];const can=pc>0&&!pieceUsedThisTurn(me.team);return head+top+clues(t)+`<form id="gform" class="card sec"><h2>우리 팀 정답은?</h2><p class="mute">팀원과 상의해서 한 명이 내면 돼요. 마지막에 낸 답이 우리 팀 답이에요.</p><input id="ga1" maxlength="12" placeholder="히든 워드" autocomplete="off" style="font:26px Jua;min-height:62px">${S.cfg.mode==='show'?`<label class="chk"><input type="checkbox" id="gpc" ${can?'':'disabled'}> 피스 써서 답 하나 더 (남은 피스 ${pc})</label>`:''}<input id="ga2" maxlength="12" placeholder="추가 정답" autocomplete="off" hidden><button class="btn pri xl">제출</button><p class="substat" id="gstat"></p></form>`+strip()}
+  if(ph==='guess'){const pc=pieces()[me.team];const can=pc>0&&!pieceUsedThisTurn(me.team);return head+top+clues(t)+`<form id="gform" class="card sec"><h2>우리 팀 정답은?</h2><p class="mute">팀원과 상의해서 한 명이 내면 돼요. 마지막에 낸 답이 우리 팀 답이에요.</p><p style="margin:0 0 8px;font-weight:700;color:#e0457b">🚫 정답은 고유명사가 아니에요! 사람·노래·그룹 이름은 정답이 될 수 없어요.</p><input id="ga1" maxlength="12" placeholder="히든 워드 (일반 명사)" autocomplete="off" style="font:26px Jua;min-height:62px">${S.cfg.mode==='show'?`<label class="chk"><input type="checkbox" id="gpc" ${can?'':'disabled'}> 피스 써서 답 하나 더 (남은 피스 ${pc})</label>`:''}<input id="ga2" maxlength="12" placeholder="추가 정답" autocomplete="off" hidden><button class="btn pri xl">제출</button><p class="substat" id="gstat"></p></form>`+strip()}
   if(ph==='judge'){const j=t.judges[t.judges.length-1];const mine=j.res.find(r=>r.team===me.team);return head+top+judgeBanner(j)+(mine?`<section class="stagecard" style="padding:22px;background:${mine.correct?'var(--mint)':'#fff'}"><p class="stagelbl">우리 팀 답: <b>${esc(mine.answers.join(' / ')||'(없음)')}</b> — ${mine.correct?'정답! 🎉':'아쉬워요'}</p></section>`:'')+judgeCards(j,false)+strip()}
   return wait('잠시 기다려 주세요.');
 }
@@ -873,7 +873,8 @@ function vRules(){const md=S&&S.cfg?(S.cfg.mode==='show'?'show':'class'):'';cons
 <li>히든 워드 하나로 <mark>최대 3차</mark>까지 진행해요.</li>
 <li>힌트 제시는 <b>한 차에 1분 30초</b>예요. 그 시간 안에 최대 5개까지 낼 수 있어요.</li>
 <li>각 차마다 출제 팀이 <b>한글 명사</b>로 힌트를 내면, <span class="bl">AI가 바로 유사도(%)를 매겨요.</span></li>
-<li>나머지 팀은 공개된 힌트를 보고 <b>동시에 정답</b>을 써요.</li></ol>
+<li>나머지 팀은 공개된 힌트를 보고 <b>동시에 정답</b>을 써요.</li>
+<li><span class="rd">🚫 히든 워드(정답)도 고유명사가 아니에요!</span> 봉투 단어는 모두 <mark class="hl-p"><b>일반 명사</b></mark>예요. 사람 이름(<s>장원영</s>), 노래·그룹 이름은 정답이 될 수 없어요.</li></ol>
 <h3>🏆 점수</h3><ol>
 <li>정답을 맞힌 팀 <span class="gn">+1점</span> → 그 히든 워드는 <b>끝!</b></li>
 <li>아무도 못 맞히면 <b>출제 팀</b>이 점수를 얻고 다음 차로 넘어가요.<div class="setbox"><p class="sbt">🔥 버틸수록 출제 팀 점수 UP!</p><p><span class="chip">1차 <span class="pk">+1</span></span> → <span class="chip big2">2차 <span class="pk">+2</span></span> → <span class="chip big3">3차 <span class="pk">+3</span></span></p><p class="rsub" style="margin:4px 0 0">맞힌 팀은 몇 차든 <b>+1점</b>. 끝까지 숨기면 출제 팀이 <mark class="hl-p">최대 6점(1+2+3)</mark>!</p></div></li>
