@@ -349,7 +349,7 @@ const SETS={
   slang:{name:'중학생 요즘 단어',envs:[['갓생','셀카','탕후루','베프','현타'],['오운완','플렉스','마라탕','밤티','노잼'],['소확행','찐친','두쫀쿠','스불재','흑역사'],['꾸안꾸','인싸','저메추','겉바속촉','버블티'],['혼밥','남사친','맛도리','TMI','인강'],['혼코노','여사친','먹방','집순이','붕어빵'],['불멍','금사빠','얼죽아','느좋','프사'],['존버','최애','아아','생파','벼락치기'],['뒷공부','입덕','단짠','혼공','핫플'],['추구미','탈덕','분좋카','읽씹','꿀팁'],['집콕','덕질','스카','칼답','다꾸'],['텅장','성덕','갑분싸','뇌피셜','플리'],['꿀잠','폰꾸','중꺾마','혼영','고인물'],['인생샷','과몰입','국룰','멘붕','텐션']]}
 };
 const SHORT='bit.ly/2026히든워드';
-const DEF=()=>({teams:7,names:['1팀','2팀','3팀','4팀','5팀','6팀','7팀'],set:'slang',custom:'',rounds:2,double:false,hintSec:90,maxHints:5,guessSec:60,perHint:false,pickSec:30,onMiss:'near',th:85,pieces:0,reveal:'best',mode:'class',joinMode:'rep'});
+const DEF=()=>({teams:7,names:['1팀','2팀','3팀','4팀','5팀','6팀','7팀'],set:'slang',custom:'',rounds:1,double:false,hintSec:90,maxHints:5,guessSec:60,perHint:false,pickSec:30,onMiss:'near',th:85,pieces:0,reveal:'best',mode:'class',joinMode:'rep'});
 const ACTIVE=['ready','hint','revealing','reveal','guess','judge'];
 const app=document.getElementById('app');
 const $=s=>document.querySelector(s);
@@ -1017,7 +1017,7 @@ const ACT={
   start:()=>startGame(),
   draw:()=>{if(ui.drawing)return;ui.drawing=true;const n=S.cfg.teams;let k=0,o=[];const iv=setInterval(()=>{o=shuffle([...Array(n).keys()]);const box=$('#drawBox');if(box)box.textContent=o.map(t=>tn(t)).join('  →  ');sfx.tick();if(++k>16){clearInterval(iv);ui.drawing=false;ui.rev++;setS(s=>{s.order=o;s.env=[]})}},85)},
   envRand:()=>{ui.rev++;const n=S.cfg.teams,ix=shuffle([...Array(envList(S.cfg).length).keys()]);setS(s=>{s.env=Array(n).fill(0).map((_,t)=>ix[t]??null)})},
-  preset:a=>{ui.rev++;setS(s=>{if(a.dataset.p==='show'){s.cfg.hintSec=900;s.cfg.guessSec=300;s.cfg.th=95;s.cfg.maxHints=10;ui.thCustom=0;s.cfg.mode='show';s.cfg.perHint=false;s.cfg.pieces=1;s.cfg.double=true;s.cfg.pickSec=120}else{s.cfg.hintSec=90;s.cfg.perHint=false;s.cfg.guessSec=60;s.cfg.th=85;s.cfg.maxHints=5;ui.thCustom=0;s.cfg.mode='class';s.cfg.pieces=0;s.cfg.double=false;s.cfg.pickSec=30}})},
+  preset:a=>{ui.rev++;setS(s=>{if(a.dataset.p==='show'){s.cfg.hintSec=900;s.cfg.guessSec=300;s.cfg.th=95;s.cfg.maxHints=10;ui.thCustom=0;s.cfg.mode='show';s.cfg.perHint=false;s.cfg.rounds=2;s.cfg.pieces=1;s.cfg.double=true;s.cfg.pickSec=120}else{s.cfg.hintSec=90;s.cfg.perHint=false;s.cfg.rounds=1;s.cfg.guessSec=60;s.cfg.th=85;s.cfg.maxHints=5;ui.thCustom=0;s.cfg.mode='class';s.cfg.pieces=0;s.cfg.double=false;s.cfg.pickSec=30}})},
   gemSave:()=>{const k=$('#gk').value.trim();try{localStorage.setItem('hwl:gemkey',k);localStorage.setItem('hwl:gemmodel',$('#gm').value.trim()||'auto');gemAuto=null}catch(e){}cloudPut('gem',k);$('#gemMsg').textContent='저장했어요. 선생님 계정에도 저장돼서 다른 컴퓨터에서 로그인하면 자동으로 연결돼요.'},
   gemTest:async()=>{ACT.gemSave();const m=$('#gemMsg');m.textContent='확인 중…';try{const r=await autoJudge('우비','판초우의');m.textContent=r?(r.src==='g'?`연결됐어요 — ${gemAuto||gemModel()} (우비·판초우의 ${r.s}%)`:'AI 연결 실패 — 키를 확인해 주세요'):'키가 없어요.'}catch(e){m.textContent='연결 실패: '+e.message}},
   dlEnv:()=>download('히든워드_봉투카드.html',envCards(),'text/html;charset=utf-8'),
