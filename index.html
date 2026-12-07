@@ -514,9 +514,9 @@ const mean=w=>MEAN[w]?` (뜻: ${MEAN[w]})`:'';
 async function autoJudge(hid,w){
   const d=dictScore(hid,w);
   if(!gemKey())return d!=null?{s:d,ok:true,why:'단어 사전',src:'d'}:null;
-  const ck='hwl:aic6:'+hid+'|'+w;try{const c=JSON.parse(localStorage.getItem(ck));if(c)return c}catch(e){}
-  try{const r=await gem(`${RUBRIC}\n\n히든 워드: ${hid}${mean(hid)}\n힌트 단어: ${w}${mean(w)}\n\nnoun은 힌트 단어가 고유명사가 아닌 한국어 일반 명사이면 true, 아니면 false. 사람 이름(연예인·실존 인물·캐릭터), 그룹·팀·회사·브랜드·상품·게임·프로그램·노래 제목, 지명·학교명 같은 고유명사는 false이고, 그때 why는 "고유명사라 무효"로 쓰세요.\nJSON만 답하세요: {"noun": true, "score": 0, "why": "15자 이내 이유"}`);const s=Math.round(Number(r.score));if(!Number.isFinite(s))throw new Error('bad');const out={s:Math.max(0,Math.min(99,s)),ok:r.noun!==false,why:String(r.why||'AI 판정').slice(0,30),src:'g'};try{localStorage.setItem(ck,JSON.stringify(out))}catch(e){}return out}
-  catch(e){for(const wait of [2000,4000,6000]){await new Promise(z=>setTimeout(z,wait));try{const r=await gem(`${RUBRIC}\n\n히든 워드: ${hid}${mean(hid)}\n힌트 단어: ${w}${mean(w)}\n\nnoun은 힌트 단어가 고유명사가 아닌 한국어 일반 명사이면 true, 아니면 false. 사람 이름(연예인·실존 인물·캐릭터), 그룹·팀·회사·브랜드·상품·게임·프로그램·노래 제목, 지명·학교명 같은 고유명사는 false이고, 그때 why는 "고유명사라 무효"로 쓰세요.\nJSON만 답하세요: {"noun": true, "score": 0, "why": "15자 이내 이유"}`);const s=Math.round(Number(r.score));if(!Number.isFinite(s))continue;const out={s:Math.max(0,Math.min(99,s)),ok:r.noun!==false,why:String(r.why||'AI 판정').slice(0,30),src:'g'};try{localStorage.setItem(ck,JSON.stringify(out))}catch(e){}return out}catch(e2){}}return d!=null?{s:d,ok:true,why:'단어 사전(AI 연결 실패)',src:'d'}:null}
+  const ck='hwl:aic7:'+hid+'|'+w;try{const c=JSON.parse(localStorage.getItem(ck));if(c)return c}catch(e){}
+  try{const r=await gem(`${RUBRIC}\n\n히든 워드: ${hid}${mean(hid)}\n힌트 단어: ${w}${mean(w)}\n\nnoun은 힌트 단어가 한국어 명사(고유명사 포함)이면 true, 아니면 false.\nJSON만 답하세요: {"noun": true, "score": 0, "why": "15자 이내 이유"}`);const s=Math.round(Number(r.score));if(!Number.isFinite(s))throw new Error('bad');const out={s:Math.max(0,Math.min(99,s)),ok:r.noun!==false,why:String(r.why||'AI 판정').slice(0,30),src:'g'};try{localStorage.setItem(ck,JSON.stringify(out))}catch(e){}return out}
+  catch(e){for(const wait of [2000,4000,6000]){await new Promise(z=>setTimeout(z,wait));try{const r=await gem(`${RUBRIC}\n\n히든 워드: ${hid}${mean(hid)}\n힌트 단어: ${w}${mean(w)}\n\nnoun은 힌트 단어가 한국어 명사(고유명사 포함)이면 true, 아니면 false.\nJSON만 답하세요: {"noun": true, "score": 0, "why": "15자 이내 이유"}`);const s=Math.round(Number(r.score));if(!Number.isFinite(s))continue;const out={s:Math.max(0,Math.min(99,s)),ok:r.noun!==false,why:String(r.why||'AI 판정').slice(0,30),src:'g'};try{localStorage.setItem(ck,JSON.stringify(out))}catch(e){}return out}catch(e2){}}return d!=null?{s:d,ok:true,why:'단어 사전(AI 연결 실패)',src:'d'}:null}
 }
 async function nearest(hid,ex){
   const d=DICT[hid];
@@ -816,7 +816,7 @@ function vStudent(){
     const secret=`<div class="secret"><div><p class="mute" style="font-size:14px">우리 팀 히든 워드</p><span class="w">${esc(hw||'?')}</span></div><span class="mute">아무도 못 맞히면 +${S.stage*m}점</span></div>`;
     const done=(R.done||{})['s'+S.stage];
     let body;
-    if(ph==='hint'&&!done)body=`<form id="bform" class="hform" autocomplete="off"><input id="bin" maxlength="12" placeholder="힌트 단어 (한글 일반 명사 · 고유명사 ✕)"><button class="btn pri xl" id="bsend">제시</button></form><div class="row" style="justify-content:space-between"><span class="mute" id="bcount"></span><button class="btn sm" data-act="stop">힌트 제시 끝내기</button></div>`;
+    if(ph==='hint'&&!done)body=`<form id="bform" class="hform" autocomplete="off"><input id="bin" maxlength="12" placeholder="힌트 단어 (한글 명사)"><button class="btn pri xl" id="bsend">제시</button></form><div class="row" style="justify-content:space-between"><span class="mute" id="bcount"></span><button class="btn sm" data-act="stop">힌트 제시 끝내기</button></div>`;
     else if(ph==='ready')body=`<section class="stagecard" style="padding:22px"><p class="stagelbl">선생님이 '힌트 제시 시작'을 누르면 입력할 수 있어요</p></section>`;
     else if(ph==='hint')body=`<section class="stagecard" style="padding:22px"><p class="stagelbl">${esc(REASON[done]||'')}</p></section>`;
     else if(ph==='revealing'||ph==='reveal')body=ph==='reveal'?revealCard():`<section class="stagecard" style="padding:22px"><p class="stagelbl">공개할 단어를 고르는 중…</p></section>`;
@@ -895,8 +895,8 @@ function vRules(){const md=S&&S.cfg?(S.cfg.mode==='show'?'show':'class'):'';cons
 <section class="card rules" style="margin-top:14px"><h2>🤖 AI 판정 &amp; 금지 힌트</h2><ol>
 <li>힌트를 내면 <span class="bl">AI(Gemini)가 실시간으로</span> 유사도를 판정하고, <b>이유</b>도 함께 보여 줘요.</li>
 <li>AI가 잠깐 답하지 못하면 <b>다른 무료 모델로 자동 재시도</b>해요. 그래도 안 되면 선생님이 <mark class="hl-p">유사도봇</mark>으로 확인하고 점수를 줘요.</li>
-<li><span class="rd">금지 힌트</span>: 히든 워드 자체 · 히든 워드가 <span class="u">들어간 단어</span> · <span class="u">이미 나온 단어</span> · <mark class="hl-p"><b>고유명사</b></mark></li>
-<li><span class="rd">🚫 고유명사는 힌트로 쓸 수 없어요!</span> 사람 이름(연예인·선생님·친구), 그룹·팀 이름, 브랜드·상품 이름, 게임·프로그램·노래 제목, 지명 등은 <b>무효 힌트</b>가 돼요. 예: <s>아이브</s> <s>장원영</s> <s>유튜브</s> → <b>가수</b> <b>아이돌</b> <b>영상</b>처럼 일반 명사로!</li>
+<li><span class="rd">금지 힌트</span>: 히든 워드 자체 · 히든 워드가 <span class="u">들어간 단어</span> · <span class="u">이미 나온 단어</span></li>
+<li>힌트는 <b>한글 명사</b>면 돼요. 사람·그룹·브랜드 이름 같은 <b>고유명사도 힌트로는 쓸 수 있어요</b>(예: 아이브). 단, <span class="u">히든 워드(정답)는 항상 일반 명사</span>예요.</li>
 <li>AI 판정이 끝나야 다음 힌트를 낼 수 있어요.</li>
 <li>정답은 팀에서 <b>한 명</b>이 내면 돼요. 여러 명이 내면 <span class="u">마지막에 낸 답</span>이 팀 답이에요.</li></ol></section>`}
 const RULES=e=>{const A=`auth != null && auth.token.email == '${e}' && auth.token.email_verified == true`,P=`root.child('rooms').child($pin).child('players').child(auth.uid)`,PL=`auth != null && ${P}.exists()`,SE=`auth != null && ${P}.child('tk').val() == root.child('rooms').child($pin).child('setterK').val()`,TM=`auth != null && ${P}.child('tk').val() == $t`;return JSON.stringify({rules:{archive:{'.read':A,'.write':A},rooms:{$pin:{'.read':A,'.write':A,join:{'.read':'auth != null'},setterK:{'.read':'auth != null'},state:{'.read':PL},players:{$uid:{'.read':'auth != null && auth.uid == $uid','.write':`auth != null && auth.uid == $uid && root.child('rooms').child($pin).child('join').child('open').val() == true`}},hidden:{$tk:{'.read':SE,'.write':SE+' && !data.exists()'}},hints:{$tk:{'.read':SE,$id:{'.write':SE+' && !data.exists()'}}},scores:{'.read':PL},done:{'.read':PL,$tk:{$s:{'.write':SE+' && !data.exists()'}}},ans:{$k:{$t:{'.read':TM,'.write':TM}}}}}}},null,2)};
