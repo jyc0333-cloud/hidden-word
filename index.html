@@ -475,7 +475,7 @@ const RUBRIC=`당신은 두뇌 게임 '히든 워드'의 유사도 심판입니�
 - 0~24: 거의 무관
 넓은 말·부분 규칙(중요):
 - 히든 워드의 핵심 차이를 빠뜨린 넓은 말(상위 개념·재료·분야)은 최대 80점입니다. 예: 탈덕-팬(그만둠이 빠짐) 70, 플렉스-돈(자랑이 빠짐) 70, 인싸-친구(잘 어울림이 빠짐) 65, 혼밥-식사(혼자가 빠짐) 75, 과몰입-집중(지나침이 빠짐) 75.
-- 줄임말을 이루는 여러 요소 중 하나만 가리키는 말은 최대 80점입니다. 예: 혼코노-혼자 65, 혼코노-노래방 78, 뒷공부-공부 72, 얼죽아-얼음 72. 요소를 모두 담으면 높게: 혼코노-혼자노래방 95.
+- 줄임말을 이루는 요소를 가리키는 말은 정당한 힌트입니다. 핵심 요소일수록 높게 주세요. 예: 혼코노-코노 92, 혼코노-노래방 88, 혼코노-혼자 82, 혼코노-혼자노래방 96.
 - '줄임말, 신조어, 유행어, 단어, 말, 표현'처럼 단어의 종류만 말하는 힌트는 0~20점입니다. 예: 혼코노-줄임말 10.
 - 소리·동작을 흉내 낸 말은 그 소리가 나는 바로 그 행동과 가깝습니다. 예: 딸깍-클릭 90, 딸깍-마우스 78.
 - 75~89 구간 안에서도 세밀하게 나누세요(예: 76, 81, 87). 85를 습관적으로 주지 마세요.
@@ -514,7 +514,7 @@ const mean=w=>MEAN[w]?` (뜻: ${MEAN[w]})`:'';
 async function autoJudge(hid,w){
   const d=dictScore(hid,w);
   if(!gemKey())return d!=null?{s:d,ok:true,why:'단어 사전',src:'d'}:null;
-  const ck='hwl:aic7:'+hid+'|'+w;try{const c=JSON.parse(localStorage.getItem(ck));if(c)return c}catch(e){}
+  const ck='hwl:aic8:'+hid+'|'+w;try{const c=JSON.parse(localStorage.getItem(ck));if(c)return c}catch(e){}
   try{const r=await gem(`${RUBRIC}\n\n히든 워드: ${hid}${mean(hid)}\n힌트 단어: ${w}${mean(w)}\n\nnoun은 힌트 단어가 한국어 명사(고유명사 포함)이면 true, 아니면 false.\nJSON만 답하세요: {"noun": true, "score": 0, "why": "15자 이내 이유"}`);const s=Math.round(Number(r.score));if(!Number.isFinite(s))throw new Error('bad');const out={s:Math.max(0,Math.min(99,s)),ok:r.noun!==false,why:String(r.why||'AI 판정').slice(0,30),src:'g'};try{localStorage.setItem(ck,JSON.stringify(out))}catch(e){}return out}
   catch(e){for(const wait of [2000,4000,6000]){await new Promise(z=>setTimeout(z,wait));try{const r=await gem(`${RUBRIC}\n\n히든 워드: ${hid}${mean(hid)}\n힌트 단어: ${w}${mean(w)}\n\nnoun은 힌트 단어가 한국어 명사(고유명사 포함)이면 true, 아니면 false.\nJSON만 답하세요: {"noun": true, "score": 0, "why": "15자 이내 이유"}`);const s=Math.round(Number(r.score));if(!Number.isFinite(s))continue;const out={s:Math.max(0,Math.min(99,s)),ok:r.noun!==false,why:String(r.why||'AI 판정').slice(0,30),src:'g'};try{localStorage.setItem(ck,JSON.stringify(out))}catch(e){}return out}catch(e2){}}return d!=null?{s:d,ok:true,why:'단어 사전(AI 연결 실패)',src:'d'}:null}
 }
