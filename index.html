@@ -514,25 +514,31 @@ async function modelList(key){
 }
 async function pickModel(){return (await modelList())[0]}
 async function gem(prompt){
-  let last=null;const keys=gemKeys();const nowT=Date.now();
+  const keys=gemKeys();let last=null;
   const lists=[];for(let ki=0;ki<keys.length;ki++){try{lists[ki]=gemModel()==='auto'?await modelList(keys[ki]):[gemModel()]}catch(e){last=e;lists[ki]=[]}}const order=[];for(let i=0;i<Math.max(0,...lists.map(l=>l.length));i++)for(let ki=0;ki<keys.length;ki++)if(lists[ki][i])order.push([ki,lists[ki][i]]);
   if(gemBest){const i=order.findIndex(([k,m])=>k===gemBest[0]&&m===gemBest[1]);if(i>0)order.unshift(order.splice(i,1)[0])}
-  for(let pass=0;pass<2;pass++){
-  if(pass)await new Promise(r=>setTimeout(r,2500));
-  for(const [ki,model] of order){
-    const key=keys[ki],dk=ki+'|'+model;
-    if(gemBad.has(model)||(gemDead[dk]||0)>Date.now())continue;
-    let r;const ac=new AbortController();const to=setTimeout(()=>ac.abort(),10000);
-    try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})})}catch(e){clearTimeout(to);last=new Error(e.name==='AbortError'?'AI 응답이 너무 늦어요':'인터넷 연결을 확인해 주세요');gemDead[dk]=Date.now()+60000;continue}
+  const one=(ki,model,ac)=>(async()=>{const key=keys[ki],dk=ki+'|'+model;const to=setTimeout(()=>ac.abort(),12000);let r;
+    try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})})}catch(e){clearTimeout(to);if(!ac.hedged)gemDead[dk]=Date.now()+60000;throw new Error(e.name==='AbortError'?'AI 응답이 너무 늦어요':'인터넷 연결을 확인해 주세요')}
     clearTimeout(to);
-    if(r.status===404){gemBad.add(model);try{localStorage.setItem('hwl:gembad',JSON.stringify([...gemBad]))}catch(e){}last=new Error('Gemini 모델 종료 '+model);continue}
-    if(r.status===429){let t='';try{t=await r.text()}catch(e){}const day=/PerDay/i.test(t);gemDead[dk]=Date.now()+(day?3*3600e3:60000);last=new Error(day?'오늘 무료 사용량을 다 썼어요(다른 모델·예비 키로 넘어가요)':'무료 사용량을 잠시 다 썼어요(1분 뒤 다시)');continue}
-    if(r.status>=500){gemDead[dk]=Date.now()+30000;last=new Error('구글 AI 서버가 붐벼요('+r.status+')');continue}
-    if(!r.ok){last=new Error('Gemini 오류 '+r.status);continue}
-    let out;try{const j=await r.json();const t=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');const m=t.match(/\{[\s\S]*\}/);out=JSON.parse(m?m[0]:t)}catch(e){last=new Error('AI 답을 읽지 못했어요');continue}
-    const ms=Date.now()-nowT;if(ms>6000&&gemBest&&gemBest[0]===ki&&gemBest[1]===model)gemDead[dk]=Date.now()+120000;
-    gemBest=[ki,model];gemLast=model+(ki?(ki>1?' (예비 키 2)':' (예비 키)'):'');return out;
-  }}
+    if(r.status===404){gemBad.add(model);try{localStorage.setItem('hwl:gembad',JSON.stringify([...gemBad]))}catch(e){}throw new Error('Gemini 모델 종료 '+model)}
+    if(r.status===429){let t='';try{t=await r.text()}catch(e){}const day=/PerDay/i.test(t);gemDead[dk]=Date.now()+(day?3*3600e3:60000);throw new Error(day?'오늘 무료 사용량을 다 썼어요(다른 모델·예비 키로 넘어가요)':'무료 사용량을 잠시 다 썼어요(1분 뒤 다시)')}
+    if(r.status>=500){gemDead[dk]=Date.now()+30000;throw new Error('구글 AI 서버가 붐벼요('+r.status+')')}
+    if(!r.ok)throw new Error('Gemini 오류 '+r.status);
+    const j=await r.json();const t=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');const m=t.match(/\{[\s\S]*\}/);try{return JSON.parse(m?m[0]:t)}catch(e){throw new Error('AI 답을 읽지 못했어요')}
+  })();
+  for(let pass=0;pass<2;pass++){
+    if(pass)await new Promise(r=>setTimeout(r,2000));
+    const cand=order.filter(([ki,m])=>!gemBad.has(m)&&(gemDead[ki+'|'+m]||0)<=Date.now());
+    if(!cand.length)continue;
+    const res=await new Promise(resolve=>{let idx=0,running=0,done=false,timer=null;const acs=[];
+      const finish=v=>{if(done)return;done=true;clearTimeout(timer);acs.forEach(a=>{a.hedged=true;try{a.abort()}catch(e){}});resolve(v)};
+      const launch=()=>{if(done)return;clearTimeout(timer);if(idx>=cand.length){if(!running)finish(null);return}
+        const [ki,model]=cand[idx++];const ac=new AbortController();acs.push(ac);running++;
+        one(ki,model,ac).then(out=>{running--;gemBest=[ki,model];gemLast=model+(ki?(ki>1?' (예비 키 2)':' (예비 키)'):'');finish(out)},e=>{running--;if(!done){last=e;launch()}});
+        if(running<3)timer=setTimeout(launch,1000)};
+      launch()});
+    if(res)return res;
+  }
   throw last||new Error('AI 연결 실패');
 }
 const dictScore=(hid,w)=>DICT[hid]&&DICT[hid][w]!=null?DICT[hid][w]:null;
