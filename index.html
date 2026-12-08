@@ -492,28 +492,37 @@ const gemKeys=()=>[...new Set([gemKey1(),gemKey2()].filter(Boolean))];const gemA
 const gemModel=()=>localStorage.getItem('hwl:gemmodel')||'auto';
 let gemAuto=null;
 let gemLast='';
+const gemGood={};const gemBad=new Set(JSON.parse(localStorage.getItem('hwl:gembad')||'[]'));
 async function modelList(key){
   key=key||gemKey();if(gemAutoBy[key])return gemAutoBy[key];
   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(key)}`);
   if(!r.ok)throw new Error('Gemini 키 확인 실패 '+r.status);
   const ms=((await r.json()).models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
-  const ok=ms.filter(n=>/flash/.test(n)&&!/(image|tts|audio|live|preview|exp|thinking|transcribe|robotics|computer)/.test(n));
+  const ok=ms.filter(n=>/flash/.test(n)&&!/(image|tts|audio|live|preview|exp|thinking|transcribe|robotics|computer|omni)/.test(n)&&!gemBad.has(n));
   const ver=n=>parseFloat((n.match(/(\d+(\.\d+)?)/)||[0,0])[1]);
-  ok.sort((a,b)=>(/lite/.test(b)-/lite/.test(a))||ver(b)-ver(a));
+  const pri=n=>n==='gemini-flash-lite-latest'?0:n==='gemini-flash-latest'?1:/lite/.test(n)?2:3;
+  ok.sort((a,b)=>pri(a)-pri(b)||ver(b)-ver(a));
   if(!ok.length)throw new Error('쓸 수 있는 무료 모델을 찾지 못했어요');
-  gemAutoBy[key]=ok.slice(0,6);if(key===gemKey())gemAuto=gemAutoBy[key];return gemAutoBy[key];
+  gemAutoBy[key]=ok.slice(0,10);if(key===gemKey())gemAuto=gemAutoBy[key];return gemAutoBy[key];
 }
 async function pickModel(){return (await modelList())[0]}
 async function gem(prompt){
   let last=null;const keys=gemKeys();
+  for(let pass=0;pass<2;pass++){
+  if(pass)await new Promise(r=>setTimeout(r,2500));
   for(let ki=0;ki<keys.length;ki++){const key=keys[ki];let list;try{list=gemModel()==='auto'?await modelList(key):[gemModel()]}catch(e){last=e;continue}
+  if(gemGood[key])list=[gemGood[key],...list.filter(x=>x!==gemGood[key])];
   for(const model of list){
-    let r;try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})})}catch(e){last=new Error('인터넷 연결을 확인해 주세요');continue}
-    if(r.status===429){last=new Error('무료 사용량을 잠시 다 썼어요(1분 뒤 다시)');continue}
-    if(r.status===404||r.status>=500){last=new Error('Gemini 오류 '+r.status);continue}
+    if(gemBad.has(model))continue;
+    let r;const ac=new AbortController();const to=setTimeout(()=>ac.abort(),25000);
+    try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})})}catch(e){clearTimeout(to);last=new Error(e.name==='AbortError'?'AI 응답이 너무 늦어요':'인터넷 연결을 확인해 주세요');if(gemGood[key]===model)delete gemGood[key];continue}
+    clearTimeout(to);
+    if(r.status===404){gemBad.add(model);try{localStorage.setItem('hwl:gembad',JSON.stringify([...gemBad]))}catch(e){}if(gemGood[key]===model)delete gemGood[key];last=new Error('Gemini 모델 종료 '+model);continue}
+    if(r.status===429||r.status>=500){last=new Error(r.status===429?'무료 사용량을 잠시 다 썼어요(1분 뒤 다시)':'구글 AI 서버가 붐벼요('+r.status+')');if(gemGood[key]===model)delete gemGood[key];continue}
     if(!r.ok){last=new Error('Gemini 오류 '+r.status);break}
-    const j=await r.json();const t=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');const m=t.match(/\{[\s\S]*\}/);gemLast=model+(ki?' (예비 키)':'');return JSON.parse(m?m[0]:t);
-  }}
+    let out;try{const j=await r.json();const t=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');const m=t.match(/\{[\s\S]*\}/);out=JSON.parse(m?m[0]:t)}catch(e){last=new Error('AI 답을 읽지 못했어요');continue}
+    gemGood[key]=model;gemLast=model+(ki?' (예비 키)':'');return out;
+  }}}
   throw last||new Error('AI 연결 실패');
 }
 const dictScore=(hid,w)=>DICT[hid]&&DICT[hid][w]!=null?DICT[hid][w]:null;
