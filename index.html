@@ -496,7 +496,8 @@ const gemModel=()=>localStorage.getItem('hwl:gemmodel')||'auto';
 let gemAuto=null;
 let gemLast='';
 const gemGood={};const gemBad=new Set(JSON.parse(localStorage.getItem('hwl:gembad')||'[]'));
-function gemReset(){for(const x in gemGood)delete gemGood[x];for(const x in gemAutoBy)delete gemAutoBy[x];gemBad.clear();try{localStorage.removeItem('hwl:gembad')}catch(e){}gemAuto=null}
+let gemBest=null;const gemDead={};
+function gemReset(){gemBest=null;for(const x in gemDead)delete gemDead[x];for(const x in gemGood)delete gemGood[x];for(const x in gemAutoBy)delete gemAutoBy[x];gemBad.clear();try{localStorage.removeItem('hwl:gembad')}catch(e){}gemAuto=null}
 async function modelList(key){
   key=key||gemKey();if(gemAutoBy[key])return gemAutoBy[key];
   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(key)}`);
@@ -511,22 +512,25 @@ async function modelList(key){
 }
 async function pickModel(){return (await modelList())[0]}
 async function gem(prompt){
-  let last=null;const keys=gemKeys();
+  let last=null;const keys=gemKeys();const nowT=Date.now();
+  const lists=[];for(let ki=0;ki<keys.length;ki++){try{lists[ki]=gemModel()==='auto'?await modelList(keys[ki]):[gemModel()]}catch(e){last=e;lists[ki]=[]}}const order=[];for(let i=0;i<Math.max(0,...lists.map(l=>l.length));i++)for(let ki=0;ki<keys.length;ki++)if(lists[ki][i])order.push([ki,lists[ki][i]]);
+  if(gemBest){const i=order.findIndex(([k,m])=>k===gemBest[0]&&m===gemBest[1]);if(i>0)order.unshift(order.splice(i,1)[0])}
   for(let pass=0;pass<2;pass++){
   if(pass)await new Promise(r=>setTimeout(r,2500));
-  for(let ki=0;ki<keys.length;ki++){const key=keys[ki];let list;try{list=gemModel()==='auto'?await modelList(key):[gemModel()]}catch(e){last=e;continue}
-  if(gemGood[key])list=[gemGood[key],...list.filter(x=>x!==gemGood[key])];
-  for(const model of list){
-    if(gemBad.has(model))continue;
+  for(const [ki,model] of order){
+    const key=keys[ki],dk=ki+'|'+model;
+    if(gemBad.has(model)||(gemDead[dk]||0)>Date.now())continue;
     let r;const ac=new AbortController();const to=setTimeout(()=>ac.abort(),10000);
-    try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})})}catch(e){clearTimeout(to);last=new Error(e.name==='AbortError'?'AI 응답이 너무 늦어요':'인터넷 연결을 확인해 주세요');if(gemGood[key]===model)delete gemGood[key];continue}
+    try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})})}catch(e){clearTimeout(to);last=new Error(e.name==='AbortError'?'AI 응답이 너무 늦어요':'인터넷 연결을 확인해 주세요');gemDead[dk]=Date.now()+60000;continue}
     clearTimeout(to);
-    if(r.status===404){gemBad.add(model);try{localStorage.setItem('hwl:gembad',JSON.stringify([...gemBad]))}catch(e){}if(gemGood[key]===model)delete gemGood[key];last=new Error('Gemini 모델 종료 '+model);continue}
-    if(r.status===429||r.status>=500){last=new Error(r.status===429?'무료 사용량을 잠시 다 썼어요(1분 뒤 다시)':'구글 AI 서버가 붐벼요('+r.status+')');if(gemGood[key]===model)delete gemGood[key];continue}
-    if(!r.ok){last=new Error('Gemini 오류 '+r.status);break}
+    if(r.status===404){gemBad.add(model);try{localStorage.setItem('hwl:gembad',JSON.stringify([...gemBad]))}catch(e){}last=new Error('Gemini 모델 종료 '+model);continue}
+    if(r.status===429){let t='';try{t=await r.text()}catch(e){}const day=/PerDay/i.test(t);gemDead[dk]=Date.now()+(day?3*3600e3:60000);last=new Error(day?'오늘 무료 사용량을 다 썼어요(다른 모델·예비 키로 넘어가요)':'무료 사용량을 잠시 다 썼어요(1분 뒤 다시)');continue}
+    if(r.status>=500){gemDead[dk]=Date.now()+30000;last=new Error('구글 AI 서버가 붐벼요('+r.status+')');continue}
+    if(!r.ok){last=new Error('Gemini 오류 '+r.status);continue}
     let out;try{const j=await r.json();const t=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');const m=t.match(/\{[\s\S]*\}/);out=JSON.parse(m?m[0]:t)}catch(e){last=new Error('AI 답을 읽지 못했어요');continue}
-    gemGood[key]=model;gemLast=model+(ki?' (예비 키)':'');return out;
-  }}}
+    const ms=Date.now()-nowT;if(ms>6000&&gemBest&&gemBest[0]===ki&&gemBest[1]===model)gemDead[dk]=Date.now()+120000;
+    gemBest=[ki,model];gemLast=model+(ki?' (예비 키)':'');return out;
+  }}
   throw last||new Error('AI 연결 실패');
 }
 const dictScore=(hid,w)=>DICT[hid]&&DICT[hid][w]!=null?DICT[hid][w]:null;
