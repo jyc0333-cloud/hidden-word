@@ -537,16 +537,19 @@ const BADW=/젖|섹스|성기|유두|유방|엉덩|항문|생리|임신|출산|�
 async function nearTh(hid,ex,th){
   const hi=Math.min(97,th+7),d=DICT[hid];
   const fromDict=()=>{if(!d)return null;const c=Object.entries(d).filter(([w])=>!ex.includes(w)&&!w.includes(hid)&&!hid.includes(w)&&!BADW.test(w));if(!c.length)return null;const up=c.filter(([,v])=>v>=th&&v<=hi);const e=(up.length?up:c).sort((a,b)=>up.length?a[1]-b[1]:Math.abs(a[1]-th)-Math.abs(b[1]-th))[0];return{word:e[0],score:e[1]}};
-  if(gemKey()){let best=null;const tried=[];for(let i=0;i<3;i++){try{const ex2=[...ex,...tried];const r=await gem(`히든 워드 "${hid}"${mean(hid)}를 맞히는 데 결정적인 단서가 되는 한국어 명사 후보 6개를 고르세요.
-- 학생이 보면 정답이 거의 떠오를 만큼 히든 워드와 아주 가깝고 구체적인 단어(같은 분야의 핵심 개념, 바로 연상되는 대표 사물·장면, 뜻이 매우 비슷한 말)로 고르세요.
+  if(gemKey()){const pool=[];const bandHi=Math.max(th+5,90);const tried=[];for(let i=0;i<3;i++){try{const ex2=[...ex,...tried];const r=await gem(`히든 워드 "${hid}"${mean(hid)}를 맞히는 데 결정적인 단서가 되는 한국어 명사 후보 6개를 고르세요.
+- 유사도가 ${th}~${Math.max(th+5,90)}% 정도인 단어가 목표예요. 정답에 가깝지만 그대로 알려 주지는 않는 단어로 고르세요.
+- 학생이 보면 정답이 떠오를 만큼 히든 워드와 가깝고 구체적인 단어(같은 분야의 핵심 개념, 바로 연상되는 대표 사물·장면, 뜻이 매우 비슷한 말)로 고르세요.
 - "최고, 완벽, 성공, 좋음, 대박, 행복"처럼 어디에나 붙는 막연한 단어는 고르지 마세요.
 - "${hid}" 자체, "${hid}"를 포함한 단어, 표기만 다른 같은 말, 줄임말을 풀어 쓴 원래 말(예: 인싸→인사이더, 분좋카→분위기카페)은 정답을 그대로 알려 주므로 제외. 다음 단어도 제외: ${ex2.join(', ')||'없음'}.
 - 중학교 수업 화면에 띄우는 단어라 신체 부위, 성·임신, 폭력·범죄·죽음, 술·담배, 비속어는 절대 고르지 마세요.
 JSON만: {"words":["단어1","단어2","단어3","단어4","단어5","단어6"]}`);
     const cand=[...new Set((r.words||[]).map(norm))].filter(w=>w&&/^[가-힣]+$/.test(w)&&!w.includes(hid)&&!hid.includes(w)&&!ex2.includes(w)&&!BADW.test(w)).slice(0,6);
     if(!cand.length)continue;
-    for(const w of cand){tried.push(w);try{const j=await autoJudge(hid,w);if(j&&j.src==='g'&&typeof j.s==='number'&&j.s<99&&(!best||j.s>best.score))best={word:w,score:j.s};if(best&&best.score>=th+5)break}catch(e){}}
-    if(best&&best.score>=th)return best}catch(e){await new Promise(z=>setTimeout(z,2500))}}if(best)return best}
+    for(const w of cand){tried.push(w);try{const j=await autoJudge(hid,w);if(j&&j.src==='g'&&typeof j.s==='number'&&j.s<99){pool.push({word:w,score:j.s});if(j.s>=th&&j.s<=bandHi)break}}catch(e){}}
+    const inBand=pool.filter(x=>x.score>=th&&x.score<=bandHi).sort((a,b)=>b.score-a.score);if(inBand.length)return inBand[0]}catch(e){await new Promise(z=>setTimeout(z,2500))}}
+    const over=pool.filter(x=>x.score>bandHi).sort((a,b)=>a.score-b.score);if(over.length)return over[0];
+    const under=pool.sort((a,b)=>b.score-a.score);if(under.length)return under[0]}
   const nn=fromDict()||await nearest(hid,ex);return nn&&!BADW.test(nn.word)?nn:null;
 }
 
