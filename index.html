@@ -424,7 +424,7 @@ const authed=()=>!FB()||!!NET.user;
 const myId=()=>FB()?(NET.user&&NET.user.uid):cid;
 const CLOUD='rooms/_admin/cfg';let cloudDone=false;
 async function cloudPull(){if(cloudDone||!FB()||!isAdmin())return;cloudDone=true;try{const v=(await NET.once(CLOUD))||{};const lk=localStorage.getItem('hwl:gemkey')||'',ls=localStorage.getItem('hwl:sheet')||'';let got=0;const up={};
-  if(v.gem&&v.gem!==lk){localStorage.setItem('hwl:gemkey',v.gem);gemAuto=null;got=1}else if(!v.gem&&lk)up.gem=lk;
+  if(v.gem&&v.gem!==lk){localStorage.setItem('hwl:gemkey',v.gem);gemReset();got=1}else if(!v.gem&&lk)up.gem=lk;
   if(v.sheet&&v.sheet!==ls){localStorage.setItem('hwl:sheet',v.sheet);got=1}else if(!v.sheet&&ls)up.sheet=ls;
   const lk2=localStorage.getItem('hwl:gemkey2')||'';if(v.gem2&&v.gem2!==lk2){localStorage.setItem('hwl:gemkey2',v.gem2);got=1}else if(!v.gem2&&lk2)up.gem2=lk2;
   if(v.model&&!localStorage.getItem('hwl:gemmodel'))localStorage.setItem('hwl:gemmodel',v.model);
@@ -493,6 +493,7 @@ const gemModel=()=>localStorage.getItem('hwl:gemmodel')||'auto';
 let gemAuto=null;
 let gemLast='';
 const gemGood={};const gemBad=new Set(JSON.parse(localStorage.getItem('hwl:gembad')||'[]'));
+function gemReset(){for(const x in gemGood)delete gemGood[x];for(const x in gemAutoBy)delete gemAutoBy[x];gemBad.clear();try{localStorage.removeItem('hwl:gembad')}catch(e){}gemAuto=null}
 async function modelList(key){
   key=key||gemKey();if(gemAutoBy[key])return gemAutoBy[key];
   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(key)}`);
@@ -500,7 +501,7 @@ async function modelList(key){
   const ms=((await r.json()).models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
   const ok=ms.filter(n=>/flash/.test(n)&&!/(image|tts|audio|live|preview|exp|thinking|transcribe|robotics|computer|omni)/.test(n)&&!gemBad.has(n));
   const ver=n=>parseFloat((n.match(/(\d+(\.\d+)?)/)||[0,0])[1]);
-  const pri=n=>n==='gemini-flash-lite-latest'?0:n==='gemini-flash-latest'?1:/lite/.test(n)?2:3;
+  const pri=n=>/lite/.test(n)?(n==='gemini-flash-lite-latest'?3:2):(n==='gemini-flash-latest'?1:0);
   ok.sort((a,b)=>pri(a)-pri(b)||ver(b)-ver(a));
   if(!ok.length)throw new Error('쓸 수 있는 무료 모델을 찾지 못했어요');
   gemAutoBy[key]=ok.slice(0,10);if(key===gemKey())gemAuto=gemAutoBy[key];return gemAutoBy[key];
@@ -514,7 +515,7 @@ async function gem(prompt){
   if(gemGood[key])list=[gemGood[key],...list.filter(x=>x!==gemGood[key])];
   for(const model of list){
     if(gemBad.has(model))continue;
-    let r;const ac=new AbortController();const to=setTimeout(()=>ac.abort(),25000);
+    let r;const ac=new AbortController();const to=setTimeout(()=>ac.abort(),10000);
     try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})})}catch(e){clearTimeout(to);last=new Error(e.name==='AbortError'?'AI 응답이 너무 늦어요':'인터넷 연결을 확인해 주세요');if(gemGood[key]===model)delete gemGood[key];continue}
     clearTimeout(to);
     if(r.status===404){gemBad.add(model);try{localStorage.setItem('hwl:gembad',JSON.stringify([...gemBad]))}catch(e){}if(gemGood[key]===model)delete gemGood[key];last=new Error('Gemini 모델 종료 '+model);continue}
@@ -597,7 +598,7 @@ function archiveNow(){if(!S||!S.pin)return;const id=S.pin+'_'+S.gid,rec={at:now(
 async function closeRoom(){await archiveNow();await NET.set('rooms/'+ADM.pin,null);ADM.pin=null;lsSet('adminPin',null);for(const k of Object.keys(subs))sub(k,null);S=null;ui.menu='';ui.lastSK=ui.lastJoin=undefined;ui.key='';render();toast('방을 닫고 기록을 기록 보관소에 저장했어요.')}
 const withS=(st,f)=>{const o=S;S=st;try{return f()}finally{S=o}};
 function setS(f){const n=clone(S);f(n);writeS(n)}
-async function createRoom(){let pin;for(let i=0;i<20;i++){pin=String(1000+Math.floor(Math.random()*9000));if(!(await NET.once('rooms/'+pin+'/state')))break}ADM.pin=pin;lsSet('adminPin',pin);ui.rev++;ui.lastSK=ui.lastJoin=undefined;ui.lastTaken='';writeS({pin,gid:rid(),cfg:(S&&S.cfg)||DEF(),phase:'setup',order:[],env:[],envs:null,adj:[],padj:[],log:[],round:1,ti:0,stage:1,deadline:0,turn:null})}
+async function createRoom(){gemReset();let pin;for(let i=0;i<20;i++){pin=String(1000+Math.floor(Math.random()*9000));if(!(await NET.once('rooms/'+pin+'/state')))break}ADM.pin=pin;lsSet('adminPin',pin);ui.rev++;ui.lastSK=ui.lastJoin=undefined;ui.lastTaken='';writeS({pin,gid:rid(),cfg:(S&&S.cfg)||DEF(),phase:'setup',order:[],env:[],envs:null,adj:[],padj:[],log:[],round:1,ti:0,stage:1,deadline:0,turn:null})}
 function resetGame(){ui.rev++;ui.menu='';writeS({pin:ADM.pin,gid:rid(),cfg:S.cfg,phase:'setup',order:[],env:[],envs:null,adj:[],padj:[],log:[],round:1,ti:0,stage:1,deadline:0,turn:null})}
 function startGame(){
   const c=S.cfg,n=c.teams,envs=envList(c);
@@ -1042,7 +1043,7 @@ const ACT={
   draw:()=>{if(ui.drawing)return;ui.drawing=true;const n=S.cfg.teams;let k=0,o=[];const iv=setInterval(()=>{o=shuffle([...Array(n).keys()]);const box=$('#drawBox');if(box)box.textContent=o.map(t=>tn(t)).join('  →  ');sfx.tick();if(++k>16){clearInterval(iv);ui.drawing=false;ui.rev++;setS(s=>{s.order=o;s.env=[]})}},85)},
   envRand:()=>{ui.rev++;const n=S.cfg.teams,ix=shuffle([...Array(envList(S.cfg).length).keys()]);setS(s=>{s.env=Array(n).fill(0).map((_,t)=>ix[t]??null)})},
   preset:a=>{ui.rev++;setS(s=>{if(a.dataset.p==='show'){s.cfg.hintSec=900;s.cfg.guessSec=300;s.cfg.th=95;s.cfg.maxHints=10;ui.thCustom=0;s.cfg.mode='show';s.cfg.perHint=false;s.cfg.rounds=2;s.cfg.pieces=1;s.cfg.double=true;s.cfg.pickSec=120}else{s.cfg.hintSec=90;s.cfg.perHint=false;s.cfg.rounds=1;s.cfg.guessSec=60;s.cfg.th=85;s.cfg.maxHints=5;ui.thCustom=0;s.cfg.mode='class';s.cfg.pieces=0;s.cfg.double=false;s.cfg.pickSec=30}})},
-  gemSave:()=>{const k=$('#gk').value.trim(),k2=($('#gk2')?$('#gk2').value:'').trim();try{localStorage.setItem('hwl:gemkey',k);k2?localStorage.setItem('hwl:gemkey2',k2):localStorage.removeItem('hwl:gemkey2');for(const x in gemAutoBy)delete gemAutoBy[x];localStorage.setItem('hwl:gemmodel',$('#gm').value.trim()||'auto');gemAuto=null}catch(e){}cloudPut('gem',k);cloudPut('gem2',k2);$('#gemMsg').textContent='저장했어요. 선생님 계정에도 저장돼서 다른 컴퓨터에서 로그인하면 자동으로 연결돼요.'},
+  gemSave:()=>{const k=$('#gk').value.trim(),k2=($('#gk2')?$('#gk2').value:'').trim();try{localStorage.setItem('hwl:gemkey',k);k2?localStorage.setItem('hwl:gemkey2',k2):localStorage.removeItem('hwl:gemkey2');gemReset();localStorage.setItem('hwl:gemmodel',$('#gm').value.trim()||'auto');gemAuto=null}catch(e){}cloudPut('gem',k);cloudPut('gem2',k2);$('#gemMsg').textContent='저장했어요. 선생님 계정에도 저장돼서 다른 컴퓨터에서 로그인하면 자동으로 연결돼요.'},
   gemTest:async()=>{ACT.gemSave();const m=$('#gemMsg');m.textContent='확인 중…';try{const r=await autoJudge('우비','판초우의');m.textContent=r?(r.src==='g'?`연결됐어요 — ${gemAuto||gemModel()} (우비·판초우의 ${r.s}%)`:'AI 연결 실패 — 키를 확인해 주세요'):'키가 없어요.'}catch(e){m.textContent='연결 실패: '+e.message}},
   dlEnv:()=>download('히든워드_봉투카드.html',envCards(),'text/html;charset=utf-8'),
   dlLog:()=>download('히든워드_상세기록.csv',csv(logRows()),'text/csv;charset=utf-8'),
