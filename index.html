@@ -557,14 +557,16 @@ async function nearTh(hid,ex,th,lo,hi){
 - 유사도가 ${bandLo}~${bandHi}% 정도인 단어가 목표예요. 정답에 가깝지만 그대로 알려 주지는 않는 단어로 고르세요.
 - 학생이 보면 정답이 떠오를 만큼 히든 워드와 가깝고 구체적인 단어(같은 분야의 핵심 개념, 바로 연상되는 대표 사물·장면, 뜻이 매우 비슷한 말)로 고르세요.
 - "최고, 완벽, 성공, 좋음, 대박"처럼 어디에나 붙는 막연한 단어는 고르지 마세요.
+- 중학생이 일상에서 흔히 쓰는 쉬운 말만 고르세요. 어려운 한자어·전문 용어·어른들 말(예: 상고대, 결빙, 망년회, 온열매트)은 안 돼요. 쉬운 단어부터 순서대로 쓰세요.
+- 국어사전에 있는 한 단어만 쓰세요. 여러 낱말을 붙여 만든 말(예: 미끄러운길, 연말모임)은 안 돼요.
 - 히든 워드 뜻풀이에 들어 있는 중심 명사, 그와 같은 뜻의 말, 바로 떠오르는 대표 장면을 우선 후보로 넣으세요.
 - "${hid}" 자체, "${hid}"를 포함한 단어, 표기만 다른 같은 말, 줄임말을 풀어 쓴 원래 말(예: 인싸→인사이더, 분좋카→분위기카페)은 정답을 그대로 알려 주므로 제외. 다음 단어도 제외: ${ex2.join(', ')||'없음'}.
 - 중학교 수업 화면에 띄우는 단어라 신체 부위, 성·임신, 폭력·범죄·죽음, 술·담배, 비속어는 절대 고르지 마세요.
 JSON만: {"words":["단어1","단어2","단어3","단어4","단어5","단어6"]}`);
     const cand=[...new Set((r.words||[]).map(norm))].filter(w=>w&&/^[가-힣]+$/.test(w)&&!w.includes(hid)&&!hid.includes(w)&&!ex2.includes(w)&&!BADW.test(w)).slice(0,6);
     if(!cand.length)continue;
-    for(const w of cand){tried.push(w);try{const j=await autoJudge(hid,w);if(j&&j.src==='g'&&typeof j.s==='number'&&(j.s<99||bandHi>=97)){pool.push({word:w,score:j.s});if(j.s>=bandLo&&j.s<=bandHi)break}}catch(e){}}
-    const inBand=pool.filter(x=>x.score>=bandLo&&x.score<=bandHi).sort((a,b)=>b.score-a.score);if(inBand.length)return inBand[0]}catch(e){await new Promise(z=>setTimeout(z,2500))}}
+    const js=await Promise.all(cand.map(w=>autoJudge(hid,w).catch(()=>null)));cand.forEach((w,k)=>{tried.push(w);const j=js[k];if(j&&j.src==='g'&&typeof j.s==='number'&&(j.s<99||bandHi>=97))pool.push({word:w,score:j.s,o:pool.length})});
+    const inBand=pool.filter(x=>x.score>=bandLo&&x.score<=bandHi).sort((a,b)=>a.o-b.o);if(inBand.length)return inBand[0]}catch(e){await new Promise(z=>setTimeout(z,2500))}}
     const over=pool.filter(x=>x.score>bandHi).sort((a,b)=>a.score-b.score);if(over.length)return over[0];
     const under=pool.filter(x=>x.score<bandLo).sort((a,b)=>b.score-a.score);if(under.length)return under[0]}
   const nn=fromDict()||await nearest(hid,ex);return nn&&!BADW.test(nn.word)?nn:null;
