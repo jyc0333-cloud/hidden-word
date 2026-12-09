@@ -261,33 +261,12 @@ code{background:var(--p2);padding:1px 6px;border-radius:6px;font-size:.92em}
 .join .fields,.card.join>*+*{margin-top:12px}
 input+p.mute,input+.mute{margin-top:8px}
 section+section,.card+.card,.card+section,section+.card{margin-top:16px}
-/* admin compact */
-body[data-r="admin"] .wrap{padding-top:10px;padding-bottom:10px}
-body[data-r="admin"] .nav{margin-bottom:4px}
-body[data-r="admin"] .subnav{margin:-8px 0 6px}
-body[data-r="admin"] .subnav a{padding:3px 12px;font-size:14px}
-body[data-r="admin"] .hbar{margin-bottom:6px}
-body[data-r="admin"] .timer{font-size:clamp(30px,3.4vw,44px);padding:4px 14px}
-body[data-r="admin"] .limits{margin:-2px 0 8px}
-body[data-r="admin"] .limits span{font-size:13px;padding:2px 8px}
-body[data-r="admin"] .hintgrid{grid-template-columns:minmax(0,1fr) 250px;gap:12px}
-body[data-r="admin"] .track{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-body[data-r="admin"] .slot{min-height:56px;padding:6px 12px 12px;gap:8px;grid-template-columns:32px minmax(0,1fr) auto}
-body[data-r="admin"] .slot .no{font-size:12px;padding:4px 0}
-body[data-r="admin"] .slot .mask{font-size:18px}
-body[data-r="admin"] .slot .pct{font-size:clamp(22px,2.4vw,30px)}
-body[data-r="admin"] .side{gap:6px}
-body[data-r="admin"] .stat{padding:6px 12px}
-body[data-r="admin"] .stat b{font-size:22px}
-body[data-r="admin"] .side p{font-size:13px!important;margin:0;line-height:1.45}
-body[data-r="admin"] .strip{margin-top:10px;gap:8px}
-body[data-r="admin"] .team{padding:5px 12px}
-body[data-r="admin"] .team .sc{font-size:22px}
-body[data-r="admin"] .foot{display:none}
-body[data-r="admin"] .reveal{padding:16px 20px}
-body[data-r="admin"] .reveal .w{font-size:clamp(48px,7vw,88px)}
-body[data-r="admin"] .reveal .s{font-size:clamp(26px,3.4vw,40px)}
-body[data-r="admin"] .reveal .lbl{font-size:16px}
+/* admin ready compact */
+body[data-r="admin"][data-ph="ready"] .stagecard{padding:18px 20px;gap:8px}
+body[data-r="admin"][data-ph="ready"] .stagecard .bot{width:56px}
+body[data-r="admin"][data-ph="ready"] .stagecard .big{font-size:clamp(36px,4.6vw,58px)}
+body[data-r="admin"][data-ph="ready"] .stagecard .stagelbl{font-size:18px}
+body[data-r="admin"][data-ph="ready"] .stagecard p{margin:0}
 </style>
 </head>
 <body>
@@ -1010,7 +989,7 @@ try{document.fonts&&document.fonts.ready.then(fitHero);document.fonts&&document.
 function render(){
   const r=['admin','monitor','rules','setup','bot'].includes(ui.route)?ui.route:'';
   const key=(NET&&NET.connected?'c':'d')+(netErr?'e':'')+r+'|'+(r==='bot'?(isAdmin()?'a':'n')+((S&&S.turn&&hiddenW())||'')+'|'+(S&&S.turn?hintList().filter(h=>!h.scored).map(h=>h.w).join(','):''):r==='admin'?adminKey():r==='monitor'?'m'+adminKey():r===''?studentKey():'');
-  document.body.dataset.r=r;if(key!==ui.key){ui.key=key;const body=r==='admin'?vAdmin():r==='monitor'?vMonitor():r==='rules'?vRules():r==='bot'?vBot():r==='setup'?vSetupWizard():vStudent();app.innerHTML=nav(r)+body+'<p class="foot">수업용 팬메이드 재현 · 방송 화면·로고는 쓰지 않았어요</p>';fitHero();ui.seenKey='';const f=$('#bin')||$('#jpin');if(f&&r==='')f.focus()}
+  document.body.dataset.r=r;document.body.dataset.ph=(S&&S.phase)||"";if(key!==ui.key){ui.key=key;const body=r==='admin'?vAdmin():r==='monitor'?vMonitor():r==='rules'?vRules():r==='bot'?vBot():r==='setup'?vSetupWizard():vStudent();app.innerHTML=nav(r)+body+'<p class="foot">수업용 팬메이드 재현 · 방송 화면·로고는 쓰지 않았어요</p>';fitHero();ui.seenKey='';const f=$('#bin')||$('#jpin');if(f&&r==='')f.focus()}
   patch(r);
 }
 function patch(r){
