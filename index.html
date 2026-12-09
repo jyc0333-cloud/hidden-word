@@ -301,6 +301,12 @@ details.fold[open]>summary{margin-bottom:12px}
 .wmarq .ln{white-space:nowrap;font:24px "Jua",sans-serif;color:#efe7f3;animation:mq linear infinite;will-change:transform}
 .wmarq .ln span{margin-right:34px}
 @keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ui v8 */
+.prevwrong{margin:8px 0 14px;padding:10px 14px;border:2px dashed #e0457b;border-radius:14px;background:#fff5f8;display:grid;gap:6px}
+.prevwrong .pw{display:inline-block;margin:2px 4px;padding:2px 10px;border-radius:999px;background:#fff;border:2px solid var(--line);font:18px Jua;text-decoration:line-through;color:#8a7d99}
+.wmarq .ln{font-size:18px!important}
+.wmarq .ln span{margin-right:20px!important}
 </style>
 </head>
 <body>
@@ -524,6 +530,8 @@ const RUBRIC=`당신은 두뇌 게임 '히든 워드'의 유사도 심판입니�
 예: 레전드-최고 55(최고를 보고 떠올릴 말이 너무 많음), 갓벽-만점 60, 플렉스-돈 65, 탈덕-팬 65, 딸깍-클릭 88(클릭 소리로 바로 연상), 혼코노-코노 90, 얼죽아-아아 92.
 핵심어 규칙(중요): 히든 워드의 중심이 되는 명사나 핵심 뜻을 정확히 담은 한 단어는 85~92점입니다. 힌트는 명사 한 단어라서, 이런 단어가 85를 넘어야 게임이 됩니다. 예: 분좋카-카페 87, 분좋카-분위기 86, 성덕-덕후 87, 맛도리-맛 86, 혼영-영화 88, 혼영-무비 86, 존버-인내 88, 소확행-행복 87(작지만 확실한 '행복'), 폰꾸-핸드폰 87, 폰꾸-스마트폰 87, 과몰입-감정이입 87, 노잼-지루함 88, 현타-허탈감 90, 인싸-인간관계 72(넓음).
 같은 대상을 가리키는 다른 말(핸드폰·스마트폰·휴대폰, 영화·무비)은 같은 점수를 줍니다.
+히든 워드와 대표적으로 함께 떠오르는 장소·때·대상이 여럿이면 그중 하나만 높게 주지 말고 같은 급으로 줍니다. 예: 해돋이-바다 86, 해돋이-산 85, 해돋이-새해 88, 해돋이-아침 70.
+물·불·발·손·집처럼 아주 많은 단어와 이어지는 한 글자 기본 단어는, 히든 워드의 중심 명사가 아니면 80 이하입니다. 예: 가습기-물 75, 가습기-수증기 90, 수면양말-발 80.
 뜻풀이(뜻: …)에 들어 있는 중심 명사나 그와 같은 뜻의 말은 핵심어로 보고 85 이상을 줍니다.
 세부 기준: 1) 의미적 거리 2) 문맥적 공생(함께 자주 쓰이는가) 3) 관계적 구조(상위어·하위어, 부분·전체, 반의어, 같은 범주).
 눈금:
@@ -565,7 +573,7 @@ async function modelList(key){
 async function pickModel(){return (await modelList())[0]}
 async function gem(prompt){
   const keys=gemKeys();let last=null;
-  const lists=[];for(let ki=0;ki<keys.length;ki++){try{lists[ki]=gemModel()==='auto'?await modelList(keys[ki]):[gemModel()]}catch(e){last=e;lists[ki]=[]}}const order=[];for(let i=0;i<Math.max(0,...lists.map(l=>l.length));i++)for(let ki=0;ki<keys.length;ki++)if(lists[ki][i])order.push([ki,lists[ki][i]]);
+  const lists=[];for(let ki=0;ki<keys.length;ki++){try{lists[ki]=gemModel()==='auto'?await modelList(keys[ki]):[gemModel()]}catch(e){last=e;lists[ki]=[]}}const rot=(+localStorage.getItem('hwl:gemrot')||0)%Math.max(1,keys.length);const korder=keys.map((_,i)=>(i+rot)%keys.length);const order=[];for(let i=0;i<Math.max(0,...lists.map(l=>l.length));i++)for(const ki of korder)if(lists[ki][i])order.push([ki,lists[ki][i]]);
   if(gemBest){const i=order.findIndex(([k,m])=>k===gemBest[0]&&m===gemBest[1]);if(i>0)order.unshift(order.splice(i,1)[0])}
   const one=(ki,model,ac)=>(async()=>{const key=keys[ki],dk=ki+'|'+model;const to=setTimeout(()=>ac.abort(),12000);let r;
     try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})})}catch(e){clearTimeout(to);if(!ac.hedged)gemDead[dk]=Date.now()+60000;throw new Error(e.name==='AbortError'?'AI 응답이 너무 늦어요':'인터넷 연결을 확인해 주세요')}
@@ -597,7 +605,7 @@ const mean=w=>MEAN[w]?` (뜻: ${MEAN[w]})`:'';
 async function autoJudge(hid,w){
   const d=dictScore(hid,w);
   if(!gemKey())return d!=null?{s:d,ok:true,why:'단어 사전',src:'d'}:null;
-  const ck='hwl:aic13:'+hid+'|'+w;try{const c=JSON.parse(localStorage.getItem(ck));if(c)return c}catch(e){}
+  const ck='hwl:aic14:'+hid+'|'+w;try{const c=JSON.parse(localStorage.getItem(ck));if(c)return c}catch(e){}
   try{const r=await gem(`${RUBRIC}\n\n히든 워드: ${hid}${mean(hid)}\n힌트 단어: ${w}${mean(w)}\n\nnoun은 힌트 단어가 명사로 쓰이는 말이면 true예요. 고유명사, 띄어쓰기 없이 붙여 쓴 명사(맛집탐방, 겨울간식), -기·-음으로 끝나는 명사형(꾸미기, 달리기, 웃음)도 모두 true. 동사·형용사 기본형(꾸미다, 차갑다), 꾸미는 말이 붙은 말(꾸민듯, 인듯아닌듯, 빠른답장), 부사(펑펑), 문장은 false.\nJSON만 답하세요: {"noun": true, "score": 0, "why": "15자 이내 이유"}`);const s=Math.round(Number(r.score));if(!Number.isFinite(s))throw new Error('bad');const out={s:Math.max(0,Math.min(99,s)),ok:r.noun!==false,why:String(r.why||'AI 판정').slice(0,30),src:'g'};try{localStorage.setItem(ck,JSON.stringify(out))}catch(e){}return out}
   catch(e){for(const wait of [2000,4000,6000]){await new Promise(z=>setTimeout(z,wait));try{const r=await gem(`${RUBRIC}\n\n히든 워드: ${hid}${mean(hid)}\n힌트 단어: ${w}${mean(w)}\n\nnoun은 힌트 단어가 명사로 쓰이는 말이면 true예요. 고유명사, 띄어쓰기 없이 붙여 쓴 명사(맛집탐방, 겨울간식), -기·-음으로 끝나는 명사형(꾸미기, 달리기, 웃음)도 모두 true. 동사·형용사 기본형(꾸미다, 차갑다), 꾸미는 말이 붙은 말(꾸민듯, 인듯아닌듯, 빠른답장), 부사(펑펑), 문장은 false.\nJSON만 답하세요: {"noun": true, "score": 0, "why": "15자 이내 이유"}`);const s=Math.round(Number(r.score));if(!Number.isFinite(s))continue;const out={s:Math.max(0,Math.min(99,s)),ok:r.noun!==false,why:String(r.why||'AI 판정').slice(0,30),src:'g'};try{localStorage.setItem(ck,JSON.stringify(out))}catch(e){}return out}catch(e2){}}return d!=null?{s:d,ok:true,why:'단어 사전(AI 연결 실패)',src:'d'}:null}
 }
@@ -668,7 +676,7 @@ function archiveNow(){if(!S||!S.pin)return;const id=S.pin+'_'+S.gid,rec={at:now(
 async function closeRoom(){await archiveNow();await NET.set('rooms/'+ADM.pin,null);ADM.pin=null;lsSet('adminPin',null);for(const k of Object.keys(subs))sub(k,null);S=null;ui.menu='';ui.lastSK=ui.lastJoin=undefined;ui.key='';render();toast('방을 닫고 기록을 기록 보관소에 저장했어요.')}
 const withS=(st,f)=>{const o=S;S=st;try{return f()}finally{S=o}};
 function setS(f){const n=clone(S);f(n);writeS(n)}
-async function createRoom(){gemReset();let pin;for(let i=0;i<20;i++){pin=String(1000+Math.floor(Math.random()*9000));if(!(await NET.once('rooms/'+pin+'/state')))break}ADM.pin=pin;lsSet('adminPin',pin);ui.rev++;ui.lastSK=ui.lastJoin=undefined;ui.lastTaken='';writeS({pin,gid:rid(),cfg:(S&&S.cfg)||DEF(),phase:'setup',order:[],env:[],envs:null,adj:[],padj:[],log:[],round:1,ti:0,stage:1,deadline:0,turn:null})}
+async function createRoom(){gemReset();try{localStorage.setItem('hwl:gemrot',String((+localStorage.getItem('hwl:gemrot')||0)+1))}catch(e){}let pin;for(let i=0;i<20;i++){pin=String(1000+Math.floor(Math.random()*9000));if(!(await NET.once('rooms/'+pin+'/state')))break}ADM.pin=pin;lsSet('adminPin',pin);ui.rev++;ui.lastSK=ui.lastJoin=undefined;ui.lastTaken='';writeS({pin,gid:rid(),cfg:(S&&S.cfg)||DEF(),phase:'setup',order:[],env:[],envs:null,adj:[],padj:[],log:[],round:1,ti:0,stage:1,deadline:0,turn:null})}
 function resetGame(){ui.rev++;ui.menu='';writeS({pin:ADM.pin,gid:rid(),cfg:S.cfg,phase:'setup',order:[],env:[],envs:null,adj:[],padj:[],log:[],round:1,ti:0,stage:1,deadline:0,turn:null})}
 function startGame(){
   const c=S.cfg,n=c.teams,envs=envList(c);
@@ -921,7 +929,7 @@ function vStudent(){
   if(ph==='hint')return head+top+aiBusy()+clues(t)+slots()+strip();
   if(ph==='revealing')return head+top+`<section class="stagecard"><div class="spin">${bot()}</div><p class="stagelbl">공개할 단어를 고르는 중…</p></section>`+strip();
   if(ph==='reveal')return head+top+revealCard()+clues(t)+strip();
-  if(ph==='guess'){const pc=pieces()[me.team];const can=pc>0&&!pieceUsedThisTurn(me.team);return head+top+clues(t)+`<form id="gform" class="card sec"><h2>우리 팀 정답은?</h2><p class="mute">팀원과 상의해서 한 명이 내면 돼요. 마지막에 낸 답이 우리 팀 답이에요.</p><p style="margin:0 0 4px;font-weight:700;color:#e0457b">✍️ 맞춤법까지 정확히! 받침 하나만 달라도 오답이에요. (예: 벗꽃 ✕ → 벚꽃 ○)</p><p style="margin:0 0 8px;font-weight:700;color:#e0457b">🚫 정답은 고유명사가 아니에요! 사람·노래·그룹 이름은 정답이 될 수 없어요.</p><input id="ga1" maxlength="12" placeholder="히든 워드 (일반 명사)" autocomplete="off" style="font:26px Jua;min-height:62px">${S.cfg.mode==='show'?`<label class="chk"><input type="checkbox" id="gpc" ${can?'':'disabled'}> 피스 써서 답 하나 더 (남은 피스 ${pc})</label>`:''}<input id="ga2" maxlength="12" placeholder="추가 정답" autocomplete="off" hidden><button class="btn pri xl">제출</button><p class="substat" id="gstat"></p></form>`+strip()}
+  if(ph==='guess'){const pc=pieces()[me.team];const can=pc>0&&!pieceUsedThisTurn(me.team);return head+top+clues(t)+`<form id="gform" class="card sec"><h2>우리 팀 정답은?</h2>${prevWrong(t)}<p class="mute">팀원과 상의해서 한 명이 내면 돼요. 마지막에 낸 답이 우리 팀 답이에요.</p><p style="margin:0 0 4px;font-weight:700;color:#e0457b">✍️ 맞춤법까지 정확히! 받침 하나만 달라도 오답이에요. (예: 벗꽃 ✕ → 벚꽃 ○)</p><p style="margin:0 0 8px;font-weight:700;color:#e0457b">🚫 정답은 고유명사가 아니에요! 사람·노래·그룹 이름은 정답이 될 수 없어요.</p><input id="ga1" maxlength="12" placeholder="히든 워드 (일반 명사)" autocomplete="off" style="font:26px Jua;min-height:62px">${S.cfg.mode==='show'?`<label class="chk"><input type="checkbox" id="gpc" ${can?'':'disabled'}> 피스 써서 답 하나 더 (남은 피스 ${pc})</label>`:''}<input id="ga2" maxlength="12" placeholder="추가 정답" autocomplete="off" hidden><button class="btn pri xl">제출</button><p class="substat" id="gstat"></p></form>`+strip()}
   if(ph==='judge'){const j=t.judges[t.judges.length-1];const mine=j.res.find(r=>r.team===me.team);return head+top+judgeBanner(j)+(mine?`<section class="stagecard" style="padding:22px;background:${mine.correct?'var(--mint)':'#fff'}"><p class="stagelbl">우리 팀 답: <b>${esc(mine.answers.map(cl).join(' / ')||'(없음)')}</b> — ${mine.correct?'정답! 🎉':'아쉬워요'}</p></section>`:'')+judgeCards(j,false)+strip()}
   return wait('잠시 기다려 주세요.');
 }
@@ -1028,7 +1036,9 @@ function wcMix(c,first){c=c||document.getElementById('wcloud');if(!c)return;cons
 setInterval(()=>wcMix(),3500);
 document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.id&&t.classList&&t.classList.contains('fold'))ui['fd_'+t.id]=t.open},true);
 
-function wmarq(){let ws=[];try{ws=[...new Set(envList(S.cfg).flat())]}catch(e){}if(!ws.length)return '';let o='';for(let r=0;r<7;r++){const a=ws.slice().sort(()=>Math.random()-.5);const row=a.map(w=>`<span>${esc(w)}</span>`).join('');o+=`<div class="ln" style="animation-duration:${(60+r*9+Math.random()*20).toFixed(0)}s;margin-left:${-Math.round(Math.random()*400)}px">${row}${row}</div>`}return `<div class="wmarq" aria-hidden="true">${o}</div>`}
+function wmarq(){let ws=[];try{ws=[...new Set(envList(S.cfg).flat())]}catch(e){}if(!ws.length)return '';let o='';for(let r=0;r<13;r++){const a=ws.slice().sort(()=>Math.random()-.5);const row=a.map(w=>`<span>${esc(w)}</span>`).join('');o+=`<div class="ln" style="animation-duration:${(70+Math.random()*50).toFixed(0)}s;margin-left:${-Math.round(Math.random()*600)}px">${row}${row}</div>`}return `<div class="wmarq" aria-hidden="true">${o}</div>`}
+
+function prevWrong(t){if(!t||!(t.judges||[]).length)return '';const by={};for(const j of t.judges){if(j.stage>=S.stage||!j.res)continue;for(const r of j.res)if(!r.correct)for(const a of r.answers||[]){if(!a||RUDE.test(a))continue;(by[j.stage]=by[j.stage]||new Set()).add(a)}}const ks=Object.keys(by).sort();if(!ks.length)return '';return `<div class="prevwrong"><b>❌ 앞에서 나온 오답</b>${ks.map(k=>`<div><span class="mute">${k}차</span> ${[...by[k]].map(a=>`<span class="pw">${esc(a)}</span>`).join('')}</div>`).join('')}<p class="mute" style="font-size:13px;margin:4px 0 0">이 단어들은 정답이 아니었어요. 다른 단어를 생각해 보세요!</p></div>`}
 function render(){
   const r=['admin','monitor','rules','setup','bot'].includes(ui.route)?ui.route:'';
   const key=(NET&&NET.connected?'c':'d')+(netErr?'e':'')+r+'|'+(r==='bot'?(isAdmin()?'a':'n')+((S&&S.turn&&hiddenW())||'')+'|'+(S&&S.turn?hintList().filter(h=>!h.scored).map(h=>h.w).join(','):''):r==='admin'?adminKey():r==='monitor'?'m'+adminKey():r===''?studentKey():'');
