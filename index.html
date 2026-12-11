@@ -453,7 +453,7 @@ const curPin=()=>ui.route==='m'?ui.mPin:isAdminRoute()?ADM.pin:(me&&me.pin);
 const base=()=>'rooms/'+curPin();
 function sub(n,path,cb){const c=subs[n];if(c&&c.path===path)return;if(c){c.off();if(n!=='state')R[n]=n==='hidden'?null:{}}if(!path){delete subs[n];if(n!=='state')R[n]=n==='hidden'?null:{};return}const e={path,off:()=>{}};subs[n]=e;const o=NET.on(path,v=>{if(subs[n]===e)cb(v)});e.off=o}
 function syncSubs(){
-  if(!NET||!authed())return;if(ui.route==='m')mActive();const pin=curPin();const adm=isAdminRoute()&&(ui.route==='m'?canPhone():isAdmin());
+  if(!NET||!authed())return;if(ui.route==='m')mActive();if(FB()&&ui.route==='admin'&&ADM.pin&&isOwner()&&ui.annPin!==ADM.pin){ui.annPin=ADM.pin;NET.set('teacher/active',{pin:ADM.pin,at:now()}).catch(()=>{})}const pin=curPin();const adm=isAdminRoute()&&(ui.route==='m'?canPhone():isAdmin());
   if(!pin||(isAdminRoute()&&!adm)||!['','admin','monitor','bot','m'].includes(ui.route)){for(const k of Object.keys(subs))sub(k,null);S=null;return}
   const b='rooms/'+pin;
   sub('state',b+'/state',v=>{S=v?safeParse(v):null;syncSubs();changed()});
